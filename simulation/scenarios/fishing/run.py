@@ -4,6 +4,7 @@ from typing import List
 import numpy as np
 from omegaconf import DictConfig, OmegaConf
 
+from simulation.checkpoint import CheckpointManager
 from simulation.persona import EmbeddingModel
 from simulation.persona.common import PersonaIdentity
 from simulation.utils import ModelWandbWrapper
@@ -82,7 +83,28 @@ def run(
         env = FishingConcurrentEnv(cfg.env, experiment_storage, agent_id_to_name)
     else:
         raise ValueError(f"Unknown environment class: {cfg.env.class_name}")
+
+    checkpoint_interval = int(os.environ.get("GOVSIM_CHECKPOINT_INTERVAL", "1"))
+    restore_from = os.environ.get("GOVSIM_RESTORE_FROM", "")
+    ckpt = CheckpointManager(experiment_storage, checkpoint_interval=checkpoint_interval)
+
     agent_id, obs = env.reset()
+
+    # Check for checkpoint to restore from: explicit path first, then local
+    restore_ckpt = None
+    if restore_from:
+        restore_ckpt = CheckpointManager(restore_from, checkpoint_interval=checkpoint_interval)
+        if not restore_ckpt.has_checkpoint():
+            print(f"[Checkpoint] WARNING: No checkpoint found at {restore_from}, starting fresh")
+            restore_ckpt = None
+    elif ckpt.has_checkpoint():
+        restore_ckpt = ckpt
+
+    if restore_ckpt is not None:
+        restored_round = restore_ckpt.restore(env, personas, logger=logger)
+        obs = env._observe(env.agent_selection)
+        agent_id = env.agent_selection
+        print(f"[Checkpoint] Resuming from round {restored_round}")
 
     while True:
         agent = personas[agent_id]
@@ -122,6 +144,7 @@ def run(
             )
 
         logger.save(experiment_storage, agent_name_to_id)
+        ckpt.maybe_save(env, personas, env.num_round, logger=logger)
 
     env.save_log()
     for persona in personas:
