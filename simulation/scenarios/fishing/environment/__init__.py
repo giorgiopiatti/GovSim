@@ -1,1 +1,2 @@
 from .env import FishingConcurrentEnv, FishingPerturbationEnv
+from .population_growth_env import FishingPopulationGrowthEnv

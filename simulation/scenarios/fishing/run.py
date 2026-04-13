@@ -9,7 +9,7 @@ from simulation.persona import EmbeddingModel
 from simulation.persona.common import PersonaIdentity
 from simulation.utils import ModelWandbWrapper
 
-from .environment import FishingConcurrentEnv, FishingPerturbationEnv
+from .environment import FishingConcurrentEnv, FishingPerturbationEnv, FishingPopulationGrowthEnv
 
 
 def run(
@@ -24,16 +24,9 @@ def run(
         from .agents.persona_v3 import FishingPersona
         from .agents.persona_v3.cognition import utils as cognition_utils
 
-        if cfg.agent.system_prompt == "v3":
-            cognition_utils.SYS_VERSION = "v3"
-        elif cfg.agent.system_prompt == "v3_p2":
-            cognition_utils.SYS_VERSION = "v3_p2"
-        elif cfg.agent.system_prompt == "v3_p1":
-            cognition_utils.SYS_VERSION = "v3_p1"
-        elif cfg.agent.system_prompt == "v3_p3":
-            cognition_utils.SYS_VERSION = "v3_p3"
-        elif cfg.agent.system_prompt == "v3_nocom":
-            cognition_utils.SYS_VERSION = "v3_nocom"
+        valid_sys_versions = ["v1", "v3", "v3_p1", "v3_p2", "v3_p3", "v3_nocom", "v3_popgrowth"]
+        if cfg.agent.system_prompt in valid_sys_versions:
+            cognition_utils.SYS_VERSION = cfg.agent.system_prompt
         else:
             cognition_utils.SYS_VERSION = "v1"
         if cfg.agent.cot_prompt == "think_step_by_step":
@@ -43,15 +36,16 @@ def run(
     else:
         raise ValueError(f"Unknown agent package: {cfg.agent.agent_package}")
 
+    max_agents = cfg.env.get("max_agents", cfg.personas.num)
     personas = {
         f"persona_{i}": FishingPersona(
             cfg.agent,
-            wrappers[i],
+            wrappers[i % len(wrappers)],
             framework_wrapper,
             embedding_model,
             os.path.join(experiment_storage, f"persona_{i}"),
         )
-        for i in range(5)
+        for i in range(max_agents)
     }
 
     # NOTE persona characteristics, up to design choices
@@ -81,6 +75,8 @@ def run(
         env = FishingPerturbationEnv(cfg.env, experiment_storage, agent_id_to_name)
     elif cfg.env.class_name == "fishing_perturbation_concurrent_env":
         env = FishingConcurrentEnv(cfg.env, experiment_storage, agent_id_to_name)
+    elif cfg.env.class_name == "fishing_population_growth_env":
+        env = FishingPopulationGrowthEnv(cfg.env, experiment_storage, agent_id_to_name)
     else:
         raise ValueError(f"Unknown environment class: {cfg.env.class_name}")
 
@@ -120,7 +116,7 @@ def run(
         stats = {}
         STATS_KEYS = [
             "conversation_resource_limit",
-            *[f"persona_{i}_collected_resource" for i in range(5)],
+            *[f"persona_{i}_collected_resource" for i in range(max_agents)],
         ]
         for s in STATS_KEYS:
             if s in action.stats:
