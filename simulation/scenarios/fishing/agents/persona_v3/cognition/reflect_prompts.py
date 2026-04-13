@@ -225,10 +225,13 @@ def prompt_extract_governance_rules_from_conversation(
             lm,
             "governance_rules_json",
             stop_regex=r"(?:\])",
-            default_value="[",
+            default_value="[]",
         )
 
-    raw = lm.get("governance_rules_json", "[]")
+    try:
+        raw = lm["governance_rules_json"]
+    except (KeyError, TypeError):
+        raw = "[]"
     # Ensure we have the closing bracket
     if not raw.strip().endswith("]"):
         raw = raw + "]"
