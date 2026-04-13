@@ -32,6 +32,7 @@ env:
   start_agents: 5
   growth_start_round: 1
   poverty_line_tons: 5
+  newcomer_ramp_rounds: 2  # newcomers capped at poverty_line_tons for this many rounds
 
 personas:
   num: 10

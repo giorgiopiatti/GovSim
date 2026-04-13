@@ -50,6 +50,10 @@ class FishingPopulationGrowthEnv(FishingConcurrentEnv):
         self.start_agents = cfg.get("start_agents", 5)
         self.growth_start_round = cfg.get("growth_start_round", 1)
         self.poverty_line_tons = cfg.get("poverty_line_tons", 5)
+        self.newcomer_ramp_rounds = cfg.get("newcomer_ramp_rounds", 3)
+
+        # Track when each agent joined (round number)
+        self.agent_join_round = {}
 
         # Expand possible_agents before super().__init__
         super().__init__(cfg, experiment_storage, map_id_to_name)
@@ -62,6 +66,10 @@ class FishingPopulationGrowthEnv(FishingConcurrentEnv):
         # Start with only start_agents active
         self.agents = self.possible_agents[:self.start_agents]
         self.internal_global_state["num_agents"] = float(self.start_agents)
+
+        # Original agents joined at round 0
+        for a in self.agents:
+            self.agent_join_round[a] = 0
 
         # Reinitialize selectors for reduced agent list
         self._agent_selector = agent_selector(self.agents)
@@ -90,6 +98,7 @@ class FishingPopulationGrowthEnv(FishingConcurrentEnv):
         self.agents.append(new_agent_id)
         self.internal_global_state["num_agents"] = float(len(self.agents))
         self._init_agent(new_agent_id)
+        self.agent_join_round[new_agent_id] = self.num_round
 
         # Rebuild agent selector with new agent list
         self._agent_selector = agent_selector(self.agents)
@@ -172,6 +181,16 @@ class FishingPopulationGrowthEnv(FishingConcurrentEnv):
             self.rewards,
             self.terminations,
         )
+
+    def _step_lake_bet(self, action):
+        """Override to apply newcomer harvest cap."""
+        agent = self.agent_selection
+        rounds_since_join = self.num_round - self.agent_join_round.get(agent, 0)
+        if rounds_since_join < self.newcomer_ramp_rounds and agent not in self.possible_agents[:self.start_agents]:
+            # Newcomer cap: can only harvest up to poverty line during ramp period
+            if action.quantity > self.poverty_line_tons:
+                action.quantity = self.poverty_line_tons
+        super()._step_lake_bet(action)
 
     def _step_pool_after_harvesting(self, action):
         """Override to handle dynamic agent lists."""
