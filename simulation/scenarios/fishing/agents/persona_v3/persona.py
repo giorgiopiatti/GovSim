@@ -145,5 +145,4 @@ class FishingPersona(PersonaAgent):
             self.reflect.run(["harvesting"])
             action = PersonaAction(self.agent_id, "home")
 
-        self.memory.save()  # periodically save memory
         return action
