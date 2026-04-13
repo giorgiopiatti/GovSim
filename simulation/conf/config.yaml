@@ -23,7 +23,7 @@ defaults:
 
 hydra:
   run:
-    dir: ./outputs/${uuid:}
+    dir: ./outputs/${experiment.env.name}_${group_name}_${uuid:}
   searchpath:
     - ./simulation/scenarios/fishing/conf
     - ./simulation/scenarios/sheep/conf
