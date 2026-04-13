@@ -16,7 +16,7 @@ defaults:
 env:
   name: fish_population_growth
   class_name: fishing_population_growth_env
-  max_num_rounds: 20
+  max_num_rounds: 12
   initial_resource_in_pool: 100
   poupulation_change_after_round: double_100_cap
   observation_other_agents_harvesting: true
