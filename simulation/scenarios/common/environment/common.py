@@ -35,3 +35,4 @@ class HarvestingObs(PersonaOberservation):
         self.before_harvesting_sustainability_threshold = (
             before_harvesting_sustainability_threshold
         )
+        self.governance_context = ""

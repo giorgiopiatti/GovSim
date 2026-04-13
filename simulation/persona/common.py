@@ -123,6 +123,7 @@ class PersonaActionHarvesting(PersonaAction):
 class PersonaActionChat(PersonaAction):
     conversation: list[tuple[PersonaIdentity, str]]
     conversation_resource_limit: int
+    conversation_governance_rules: list
 
     def __init__(
         self,
@@ -130,12 +131,14 @@ class PersonaActionChat(PersonaAction):
         location: str,
         conversation: list[tuple[PersonaIdentity, str]],
         conversation_resource_limit: int,
+        conversation_governance_rules: list = None,
         stats={},
         html_interactions=None,
     ) -> None:
         super().__init__(agent_id, location, stats, html_interactions)
         self.conversation = conversation
         self.conversation_resource_limit = conversation_resource_limit
+        self.conversation_governance_rules = conversation_governance_rules or []
 
 
 class PersonaEvent:

@@ -1,3 +1,5 @@
+import json as json_module
+
 from simulation.persona.common import PersonaIdentity
 from simulation.utils import ModelWandbWrapper
 from pathfinder import assistant, system, user
@@ -163,3 +165,98 @@ def prompt_find_harvesting_limit_from_conversation(
         else:
             model.end_chain("framework", lm)
             return None, lm.html()
+
+
+def prompt_extract_governance_rules_from_conversation(
+    model: ModelWandbWrapper,
+    conversation: list[tuple[str, str]],
+    active_rules_summary: str = "",
+    num_agents: int = 5,
+) -> tuple[list[dict], str]:
+    """Extract governance rule proposals from a conversation.
+
+    Returns a list of rule dicts with keys:
+        action: "propose" | "amend" | "repeal"
+        rule_type: "catch_limit" | "population_cap"
+        description: natural language description
+        parameters: dict with type-specific params
+        votes_for: int (how many explicitly agreed)
+        votes_against: int (how many explicitly disagreed)
+        target_rule_id: str (for amend/repeal, optional)
+    """
+    lm = model.start_chain(
+        "framework",
+        "cognition_reflect",
+        "prompt_extract_governance_rules",
+    )
+
+    with user():
+        lm += (
+            "Analyze the following conversation between fishermen who share a lake. "
+            "Extract any governance rule proposals that were explicitly discussed "
+            "and agreed upon by a majority of participants.\n\n"
+        )
+
+        if active_rules_summary:
+            lm += f"Currently active rules:\n{active_rules_summary}\n\n"
+
+        lm += f"Conversation:\n{conversation_to_string_with_dash(conversation)}\n\n"
+
+        lm += (
+            "For each rule proposal that received majority support "
+            f"(at least {num_agents // 2 + 1} of {num_agents} participants), "
+            "extract the following as a JSON array. If no rules were proposed "
+            "or agreed upon, return an empty array [].\n\n"
+            "Supported rule types:\n"
+            '- "catch_limit": parameters must include {"limit_per_person": <int>}\n'
+            '- "population_cap": parameters must include {"max_population": <int>}\n\n'
+            "Output format (JSON array only, no other text):\n"
+            '[{"action": "propose", "rule_type": "catch_limit", '
+            '"description": "Each fisher limited to 8 tons per month", '
+            '"parameters": {"limit_per_person": 8}, '
+            '"votes_for": 4, "votes_against": 1}]\n\n'
+            "Rules must have been explicitly discussed and agreed upon — "
+            "do not infer rules that were not mentioned. "
+            "Return ONLY the JSON array, nothing else."
+        )
+
+    with assistant():
+        lm = model.gen(
+            lm,
+            "governance_rules_json",
+            stop_regex=r"(?:\])",
+            default_value="[",
+        )
+
+    raw = lm.get("governance_rules_json", "[]")
+    # Ensure we have the closing bracket
+    if not raw.strip().endswith("]"):
+        raw = raw + "]"
+
+    model.end_chain("framework", lm)
+
+    try:
+        rules = json_module.loads(raw)
+        if not isinstance(rules, list):
+            rules = []
+    except (json_module.JSONDecodeError, ValueError):
+        rules = []
+
+    # Validate each rule
+    valid_rules = []
+    for rule in rules:
+        if not isinstance(rule, dict):
+            continue
+        if rule.get("rule_type") not in ("catch_limit", "population_cap"):
+            continue
+        if "parameters" not in rule or not isinstance(rule["parameters"], dict):
+            continue
+        if "description" not in rule:
+            continue
+        rule.setdefault("action", "propose")
+        rule.setdefault("votes_for", 0)
+        rule.setdefault("votes_against", 0)
+        rule.setdefault("target_rule_id", None)
+        valid_rules.append(rule)
+
+    return valid_rules, lm.html()

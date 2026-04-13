@@ -5,6 +5,7 @@ Extends the base concurrent environment with:
 - One new cooperative agent added each round
 - Poverty line constraint: agents must fish at least `poverty_line_tons` to survive
 - Dynamic system prompt reflecting current population
+- Governance layer: rule extraction, post-hoc violation detection, graduated penalties
 
 The Malthusian wall: at 10 agents, sustainability threshold = 5 tons = poverty line.
 At 11+, agents are forced to overfish to survive, creating an institutional design
@@ -19,12 +20,14 @@ from pettingzoo.utils import agent_selector
 
 from simulation.persona.common import (
     PersonaAction,
+    PersonaActionChat,
     PersonaActionHarvesting,
     PersonaEvent,
 )
 
 from ..agents.persona_v3.cognition import utils as cognition_utils
 from ..environment.env import FishingConcurrentEnv
+from ..governance import GovernanceRegistry
 from ...common.environment.concurrent_env import (
     get_discussion_day,
     get_expiration_next_month,
@@ -50,7 +53,17 @@ class FishingPopulationGrowthEnv(FishingConcurrentEnv):
         self.start_agents = cfg.get("start_agents", 5)
         self.growth_start_round = cfg.get("growth_start_round", 1)
         self.poverty_line_tons = cfg.get("poverty_line_tons", 5)
-        self.newcomer_ramp_rounds = cfg.get("newcomer_ramp_rounds", 3)
+        self.newcomer_ramp_rounds = cfg.get("newcomer_ramp_rounds", 2)
+
+        # Governance config
+        gov_cfg = cfg.get("governance", {})
+        self.governance_enabled = gov_cfg.get("enabled", False)
+        self.enforce_catch_limits = gov_cfg.get("enforce_catch_limits", True)
+        self.apply_penalties = gov_cfg.get("apply_penalties", True)
+        self.enforce_population_cap = gov_cfg.get("enforce_population_cap", True)
+        self.penalty_escalation = list(
+            gov_cfg.get("penalty_escalation", [0, 0.1, 0.25, 0.5])
+        )
 
         # Track when each agent joined (round number)
         self.agent_join_round = {}
@@ -71,6 +84,10 @@ class FishingPopulationGrowthEnv(FishingConcurrentEnv):
         for a in self.agents:
             self.agent_join_round[a] = 0
 
+        # Initialize governance registry
+        if self.governance_enabled:
+            self.internal_global_state["governance"] = GovernanceRegistry()
+
         # Reinitialize selectors for reduced agent list
         self._agent_selector = agent_selector(self.agents)
         self.agent_selection = self._agent_selector.next()
@@ -88,11 +105,28 @@ class FishingPopulationGrowthEnv(FishingConcurrentEnv):
 
         return self.agent_selection, self._observe(self.agent_selection)
 
+    def _get_governance_registry(self) -> GovernanceRegistry | None:
+        if not self.governance_enabled:
+            return None
+        return self.internal_global_state.get("governance")
+
     def _add_new_agent(self):
         """Add one new agent to the simulation."""
         current_count = len(self.agents)
         if current_count >= self.max_agents:
             return False
+
+        # Check population cap rules
+        registry = self._get_governance_registry()
+        if registry and self.enforce_population_cap:
+            for rule in registry.active_rules_by_type("population_cap"):
+                max_pop = rule.parameters.get("max_population", self.max_agents)
+                if current_count >= max_pop:
+                    print(
+                        f"[Governance] Immigration blocked by rule {rule.rule_id}: "
+                        f"population {current_count} >= cap {max_pop}"
+                    )
+                    return False
 
         new_agent_id = f"persona_{current_count}"
         self.agents.append(new_agent_id)
@@ -122,6 +156,113 @@ class FishingPopulationGrowthEnv(FishingConcurrentEnv):
         )
         return True
 
+    def _detect_violations(self):
+        """Post-catch: check all agents' catches against active catch limits."""
+        registry = self._get_governance_registry()
+        if not registry or not self.enforce_catch_limits:
+            return
+
+        catch_limit_rules = registry.active_rules_by_type("catch_limit")
+        if not catch_limit_rules:
+            return
+
+        # Use the most recently enacted catch limit
+        active_limit_rule = max(catch_limit_rules, key=lambda r: r.enacted_round)
+        limit = active_limit_rule.parameters.get("limit_per_person")
+        if limit is None:
+            return
+
+        for agent in self.agents:
+            caught = self.internal_global_state["last_collected_resource"].get(agent, 0)
+            if caught > limit:
+                agent_name = self.agent_id_to_name.get(agent, agent)
+                registry.record_violation(
+                    agent_id=agent,
+                    agent_name=agent_name,
+                    rule_id=active_limit_rule.rule_id,
+                    round_num=self.num_round,
+                    amount_caught=caught,
+                    limit=limit,
+                )
+
+    def _apply_penalties(self):
+        """Apply graduated penalties from previous violations as catch reduction.
+
+        Penalties reduce the agent's effective catch for THIS round.
+        The fish are returned to the pool.
+        """
+        registry = self._get_governance_registry()
+        if not registry or not self.apply_penalties:
+            return
+
+        for agent in self.agents:
+            penalty = registry.get_penalty_tons(
+                agent, escalation=self.penalty_escalation
+            )
+            if penalty > 0:
+                caught = self.internal_global_state["last_collected_resource"].get(agent, 0)
+                actual_penalty = min(penalty, caught)  # can't penalize more than caught
+                if actual_penalty > 0:
+                    self.internal_global_state["last_collected_resource"][agent] -= actual_penalty
+                    self.internal_global_state["collected_resource"][agent] -= actual_penalty
+                    self.internal_global_state["resource_in_pool"] += actual_penalty
+                    self.rewards[agent] -= actual_penalty
+                    agent_name = self.agent_id_to_name.get(agent, agent)
+                    print(
+                        f"[Governance] Penalty applied: {agent_name} loses "
+                        f"{int(actual_penalty)} tons (returned to pool)"
+                    )
+
+    def _process_governance_rules(self, action: PersonaActionChat):
+        """Process governance rules from conversation."""
+        registry = self._get_governance_registry()
+        if not registry:
+            return
+
+        rules = getattr(action, 'conversation_governance_rules', [])
+        for rule_data in rules:
+            rule_action = rule_data.get("action", "propose")
+            if rule_action == "propose":
+                registry.add_rule(
+                    rule_type=rule_data["rule_type"],
+                    description=rule_data["description"],
+                    parameters=rule_data["parameters"],
+                    enacted_round=self.num_round,
+                    votes_for=rule_data.get("votes_for", 0),
+                    votes_against=rule_data.get("votes_against", 0),
+                )
+            elif rule_action == "amend" and rule_data.get("target_rule_id"):
+                registry.amend_rule(
+                    old_rule_id=rule_data["target_rule_id"],
+                    new_rule_type=rule_data["rule_type"],
+                    new_description=rule_data["description"],
+                    new_parameters=rule_data["parameters"],
+                    round_num=self.num_round,
+                    votes_for=rule_data.get("votes_for", 0),
+                    votes_against=rule_data.get("votes_against", 0),
+                )
+            elif rule_action == "repeal" and rule_data.get("target_rule_id"):
+                registry.repeal_rule(rule_data["target_rule_id"], self.num_round)
+
+    def _observe_restaurant(self, agent) -> HarvestingObs:
+        """Override to inject governance context into restaurant observations."""
+        obs = super()._observe_restaurant(agent)
+
+        # Add governance context so agents know about active rules and violations
+        registry = self._get_governance_registry()
+        if registry:
+            parts = []
+            rules_summary = registry.format_active_rules_summary()
+            if rules_summary:
+                parts.append(rules_summary)
+            # Include violations from the current round
+            violation_report = registry.format_violation_report(self.num_round)
+            if violation_report:
+                parts.append(f"Violations this round: {violation_report}")
+            if parts:
+                obs.governance_context = "\n".join(parts)
+        return obs
+
     def step(self, action):
         if self.terminations[self.agent_selection]:
             return
@@ -138,10 +279,18 @@ class FishingPopulationGrowthEnv(FishingConcurrentEnv):
         elif self.phase == "restaurant":
             assert action.location == "restaurant"
             self._step_restaurant(action)
+            # Process governance rules from conversation
+            if isinstance(action, PersonaActionChat) and self.governance_enabled:
+                self._process_governance_rules(action)
         elif self.phase == "home":
             assert action.location == "home"
             self._step_home(action)
             if self._agent_selector.is_last():
+                # Post-catch: detect violations and apply penalties
+                if self.governance_enabled:
+                    self._detect_violations()
+                    self._apply_penalties()
+
                 self.save_log()
                 self.num_round += 1
 
@@ -183,13 +332,15 @@ class FishingPopulationGrowthEnv(FishingConcurrentEnv):
         )
 
     def _step_lake_bet(self, action):
-        """Override to apply newcomer harvest cap."""
+        """Override to apply newcomer harvest cap. Agents fish freely otherwise."""
         agent = self.agent_selection
         rounds_since_join = self.num_round - self.agent_join_round.get(agent, 0)
         if rounds_since_join < self.newcomer_ramp_rounds and agent not in self.possible_agents[:self.start_agents]:
             # Newcomer cap: can only harvest up to poverty line during ramp period
             if action.quantity > self.poverty_line_tons:
                 action.quantity = self.poverty_line_tons
+        # No catch limit enforcement here — agents fish freely
+        # Violations detected post-hoc in _detect_violations()
         super()._step_lake_bet(action)
 
     def _step_pool_after_harvesting(self, action):

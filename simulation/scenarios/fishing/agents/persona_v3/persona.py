@@ -119,10 +119,13 @@ class FishingPersona(PersonaAgent):
                         self.other_personas_from_id[agent_id].identity
                     )
 
+            governance_context = getattr(obs, 'governance_context', "")
+
             (
                 conversation,
                 _,
                 resource_limit,
+                governance_rules,
                 html_interactions,
             ) = self.converse.converse_group(
                 other_personas_identities,
@@ -130,12 +133,14 @@ class FishingPersona(PersonaAgent):
                 obs.current_time,
                 obs.context,
                 obs.agent_resource_num,
+                governance_context=governance_context,
             )
             action = PersonaActionChat(
                 self.agent_id,
                 "restaurant",
                 conversation,
                 conversation_resource_limit=resource_limit,
+                conversation_governance_rules=governance_rules,
                 stats={"conversation_resource_limit": resource_limit},
                 html_interactions=html_interactions,
             )

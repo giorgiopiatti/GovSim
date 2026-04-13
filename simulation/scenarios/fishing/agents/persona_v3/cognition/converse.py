@@ -10,7 +10,10 @@ from .converse_prompts import (
     prompt_converse_utterance_in_group,
     prompt_summarize_conversation_in_one_sentence,
 )
-from .reflect_prompts import prompt_find_harvesting_limit_from_conversation
+from .reflect_prompts import (
+    prompt_find_harvesting_limit_from_conversation,
+    prompt_extract_governance_rules_from_conversation,
+)
 
 
 class FishingConverseComponent(ConverseComponent):
@@ -30,6 +33,7 @@ class FishingConverseComponent(ConverseComponent):
         current_time: datetime,
         current_context: str,
         agent_resource_num: dict[str, int],
+        governance_context: str = "",
     ) -> tuple[list[tuple[str, str]], str]:
         current_conversation: list[tuple[PersonaIdentity, str]] = []
 
@@ -123,6 +127,17 @@ class FishingConverseComponent(ConverseComponent):
         )
         html_interactions.append(h)
 
+        # Extract governance rules if enabled
+        governance_rules = []
+        if governance_context is not None:
+            governance_rules, h = prompt_extract_governance_rules_from_conversation(
+                self.model_framework,
+                self.conversation_render(current_conversation),
+                active_rules_summary=governance_context,
+                num_agents=len(target_personas),
+            )
+            html_interactions.append(h)
+
         for persona in target_personas:
             p = self.other_personas[persona.name]
             p.store.store_chat(
@@ -144,10 +159,19 @@ class FishingConverseComponent(ConverseComponent):
                     always_include=True,
                 )
 
+            # Store governance rules as always-include memories
+            for rule in governance_rules:
+                p.store.store_thought(
+                    f"Community rule enacted: {rule['description']}",
+                    self.persona.current_time,
+                    always_include=True,
+                )
+
         return (
             current_conversation,
             summary_conversation,
             resource_limit,
+            governance_rules,
             html_interactions,
         )
 

@@ -33,6 +33,12 @@ env:
   growth_start_round: 1
   poverty_line_tons: 5
   newcomer_ramp_rounds: 2  # newcomers capped at poverty_line_tons for this many rounds
+  governance:
+    enabled: false           # set true to enable governance layer
+    enforce_catch_limits: true
+    apply_penalties: true
+    enforce_population_cap: true
+    penalty_escalation: [0, 0.1, 0.25, 0.5]
 
 personas:
   num: 10
