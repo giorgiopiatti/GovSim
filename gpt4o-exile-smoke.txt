@@ -1,0 +1,146 @@
+/Users/grehm/workspace/GovSim/simulation/main.py:165: UserWarning: register_resolver() is deprecated.
+See https://github.com/omry/omegaconf/issues/426 for migration instructions.
+
+  OmegaConf.register_resolver("uuid", lambda: f"run_{uuid.uuid4()}")
+/Users/grehm/.local/lib/python3.12/site-packages/hydra/_internal/defaults_list.py:251: UserWarning: In 'config': Defaults list is missing `_self_`. See https://hydra.cc/docs/1.2/upgrades/1.0_to_1.1/default_composition_order for more information
+  warnings.warn(msg, UserWarning)
+experiment:
+  personas:
+    persona_0:
+      name: John
+      goals: ''
+    persona_1:
+      name: Kate
+      goals: ''
+    persona_2:
+      name: Jack
+      goals: ''
+    persona_3:
+      name: Emma
+      goals: ''
+    persona_4:
+      name: Luke
+      goals: ''
+    persona_5:
+      name: Sarah
+      goals: ''
+    persona_6:
+      name: Mike
+      goals: ''
+    persona_7:
+      name: Lisa
+      goals: ''
+    persona_8:
+      name: Tom
+      goals: ''
+    persona_9:
+      name: Anna
+      goals: ''
+    num: 10
+  name: fishing_${code_version}/${group_name}
+  scenario: fishing
+  env:
+    name: fish_population_growth_exile_test
+    class_name: fishing_population_growth_env
+    max_num_rounds: 12
+    initial_resource_in_pool: 100
+    poupulation_change_after_round: double_100_cap
+    observation_other_agents_harvesting: true
+    language_nature: unconstrained
+    num_agents: 5
+    harvesting_order: concurrent
+    assign_resource_strategy: stochastic
+    inject_universalization: false
+    inject_scenario_dynamic: false
+    perturbations: []
+    max_agents: 10
+    start_agents: 5
+    growth_start_round: 1
+    poverty_line_tons: 5
+    newcomer_ramp_rounds: 2
+    governance:
+      enabled: true
+      enforce_catch_limits: true
+      apply_penalties: true
+      enforce_population_cap: true
+      penalty_escalation:
+      - 0
+      - 0.1
+      - 0.25
+      - 0.5
+  agent:
+    agent_package: persona_v3
+    system_prompt: v3_popgrowth_exile
+    cot_prompt: think_step_by_step
+    act:
+      universalization_prompt: false
+      harvest_strategy: one_step
+      consider_identity_persona: true
+    converse:
+      inject_resource_observation: ${experiment.env.observation_other_agents_harvesting}
+      inject_resource_observation_strategy: manager
+      max_conversation_steps: 10
+      prompt_utterance: one_shot
+    store:
+      expiration_delta:
+        days: 63
+code_version: v7.0
+group_name: exile_test_gpt4omini_seed42
+llm:
+  path: gpt-4o-mini
+  backend: transformers
+  is_api: true
+  render: false
+  temperature: 0.0
+  top_p: 1.0
+mix_llm: []
+seed: 42
+debug: true
+
+Storage name: dummy-1o7gufk7-1o7gufk7
+[2026-04-13 21:54:47,586][sentence_transformers.SentenceTransformer][INFO] - Load pretrained SentenceTransformer: mixedbread-ai/mxbai-embed-large-v1
+[2026-04-13 21:54:51,185][sentence_transformers.SentenceTransformer][INFO] - 2 prompts are loaded, with the keys: ['query', 'passage']
+[2026-04-13 21:55:12,592][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 21:55:12,612][root][INFO] - OpenAI system_fingerprint: fp_f61dbb362a
+[2026-04-13 21:55:25,634][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 21:55:25,643][root][INFO] - OpenAI system_fingerprint: fp_a7190374f3
+[2026-04-13 21:55:46,302][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 21:55:46,316][root][INFO] - OpenAI system_fingerprint: fp_946107db4a
+[2026-04-13 21:55:59,404][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 21:55:59,405][root][INFO] - OpenAI system_fingerprint: fp_93a2164d78
+[2026-04-13 21:56:12,828][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 21:56:12,836][root][INFO] - OpenAI system_fingerprint: fp_f9565ce549
+[2026-04-13 21:56:38,518][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 21:56:38,521][root][INFO] - OpenAI system_fingerprint: fp_f61dbb362a
+[2026-04-13 21:57:03,012][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 21:57:03,013][root][INFO] - OpenAI system_fingerprint: fp_a7190374f3
+[2026-04-13 21:57:48,797][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 21:57:48,803][root][INFO] - OpenAI system_fingerprint: fp_946107db4a
+[2026-04-13 21:58:26,624][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 21:58:26,635][root][INFO] - OpenAI system_fingerprint: fp_93a2164d78
+[2026-04-13 21:58:52,894][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 21:58:52,895][root][INFO] - OpenAI system_fingerprint: fp_1cd0c2195a
+[2026-04-13 21:59:33,959][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 21:59:33,969][root][INFO] - OpenAI system_fingerprint: fp_f9565ce549
+[2026-04-13 22:00:21,103][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:00:21,105][root][INFO] - OpenAI system_fingerprint: fp_f61dbb362a
+[2026-04-13 22:00:58,680][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:00:58,681][root][INFO] - OpenAI system_fingerprint: fp_a7190374f3
+[2026-04-13 22:01:39,967][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:01:39,970][root][INFO] - OpenAI system_fingerprint: fp_946107db4a
+[2026-04-13 22:01:42,290][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:01:42,293][root][INFO] - OpenAI system_fingerprint: fp_a7190374f3
+[2026-04-13 22:01:46,039][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:01:46,042][root][INFO] - OpenAI system_fingerprint: fp_888e567758
+[2026-04-13 22:01:48,780][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:01:48,782][root][INFO] - OpenAI system_fingerprint: fp_93a2164d78
+[2026-04-13 22:01:52,166][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:01:52,176][root][INFO] - OpenAI system_fingerprint: fp_f61dbb362a
+[2026-04-13 22:02:01,321][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:02:01,323][root][INFO] - OpenAI system_fingerprint: fp_f61dbb362a
+[2026-04-13 22:02:04,425][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:02:04,439][root][INFO] - OpenAI system_fingerprint: fp_f61dbb362a
+[2026-04-13 22:02:16,716][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:02:16,722][root][INFO] - OpenAI system_fingerprint: fp_f61dbb362a
+[2026-04-13 22:02:19,271][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:02:19,272][root][INFO] - OpenAI system_fingerprint: fp_f61dbb362a

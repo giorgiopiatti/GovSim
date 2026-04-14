@@ -196,6 +196,26 @@ class FishingPopulationGrowthEnv(FishingConcurrentEnv):
                     f"Now {len(self.agents)} agents."
                 )
 
+    def _process_mutual_aid(self):
+        """Process mutual aid fund contributions and distributions."""
+        registry = self._get_governance_registry()
+        if not registry or not self.governance_enabled:
+            return
+
+        catches = self.internal_global_state["last_collected_resource"]
+        adjustments = registry.process_mutual_aid(
+            catches=catches,
+            poverty_line=self.poverty_line_tons,
+            round_num=self.num_round,
+        )
+
+        # Apply adjustments to agent earnings
+        for agent_id, adj in adjustments.items():
+            if agent_id in self.agents:
+                self.internal_global_state["last_collected_resource"][agent_id] += adj
+                self.internal_global_state["collected_resource"][agent_id] += adj
+                self.rewards[agent_id] += adj
+
     def _detect_violations(self):
         """Post-catch: check all agents' catches against active catch limits."""
         registry = self._get_governance_registry()
@@ -299,6 +319,9 @@ class FishingPopulationGrowthEnv(FishingConcurrentEnv):
             violation_report = registry.format_violation_report(self.num_round)
             if violation_report:
                 parts.append(f"Violations this round: {violation_report}")
+            fund_status = registry.format_fund_status()
+            if fund_status:
+                parts.append(fund_status)
             if parts:
                 obs.governance_context = "\n".join(parts)
         return obs
@@ -331,6 +354,8 @@ class FishingPopulationGrowthEnv(FishingConcurrentEnv):
                 if self.governance_enabled:
                     self._detect_violations()
                     self._apply_penalties()
+                    self._process_mutual_aid()
+                    self._execute_expulsions()
 
                 self.save_log()
                 self.num_round += 1

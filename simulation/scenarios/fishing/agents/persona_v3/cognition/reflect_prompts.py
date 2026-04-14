@@ -210,6 +210,9 @@ def prompt_extract_governance_rules_from_conversation(
             "Supported rule types:\n"
             '- "catch_limit": parameters must include {"limit_per_person": <int>}\n'
             '- "population_cap": parameters must include {"max_population": <int>}\n'
+            '- "mutual_aid": parameters must include {"contribution_rate": <float between 0 and 1>}. '
+            'This creates a communal fund where fishers contribute a percentage of their catch above the poverty line, '
+            'and the fund supports fishers who fall below the poverty line.\n'
             '- "expulsion": parameters must include {"target_name": "<name of person to expel>"}. '
             'Only extract if a clear majority voted to remove a specific person.\n\n'
             "Output format (JSON array only, no other text):\n"
@@ -252,7 +255,7 @@ def prompt_extract_governance_rules_from_conversation(
     for rule in rules:
         if not isinstance(rule, dict):
             continue
-        if rule.get("rule_type") not in ("catch_limit", "population_cap", "expulsion"):
+        if rule.get("rule_type") not in ("catch_limit", "population_cap", "expulsion", "mutual_aid"):
             continue
         if "parameters" not in rule or not isinstance(rule["parameters"], dict):
             continue

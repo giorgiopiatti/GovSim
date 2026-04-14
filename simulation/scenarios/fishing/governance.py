@@ -52,6 +52,8 @@ class GovernanceRegistry:
     def __init__(self):
         self.rules: dict[str, GovernanceRule] = {}
         self.violation_history: list[Violation] = []
+        self.fund_balance: float = 0.0
+        self.fund_history: list[dict] = []  # per-round fund activity
         self._rule_counter = 0
 
     def active_rules(self) -> list[GovernanceRule]:
@@ -144,6 +146,79 @@ class GovernanceRegistry:
         rate = escalation[rate_idx]
         return last_violation.excess * rate
 
+    def process_mutual_aid(
+        self,
+        catches: dict[str, float],
+        poverty_line: float,
+        round_num: int,
+    ) -> dict[str, float]:
+        """Process mutual aid fund: collect contributions, distribute to needy.
+
+        Returns a dict of agent_id -> adjustment (positive = received, negative = contributed).
+        """
+        aid_rules = self.active_rules_by_type("mutual_aid")
+        if not aid_rules:
+            return {}
+
+        # Use most recently enacted mutual aid rule
+        rule = max(aid_rules, key=lambda r: r.enacted_round)
+        contribution_rate = rule.parameters.get("contribution_rate", 0.1)
+
+        adjustments = {}
+        total_contributions = 0.0
+        needy_agents = []
+
+        # Phase 1: Identify contributors and needy
+        for agent_id, caught in catches.items():
+            if caught > poverty_line:
+                excess = caught - poverty_line
+                contribution = excess * contribution_rate
+                adjustments[agent_id] = -contribution
+                total_contributions += contribution
+            elif caught < poverty_line:
+                needy_agents.append((agent_id, poverty_line - caught))
+
+        # Add contributions to fund
+        self.fund_balance += total_contributions
+
+        # Phase 2: Distribute to needy (from fund balance)
+        total_distributed = 0.0
+        for agent_id, deficit in needy_agents:
+            disbursement = min(deficit, self.fund_balance)
+            if disbursement > 0:
+                adjustments[agent_id] = adjustments.get(agent_id, 0) + disbursement
+                self.fund_balance -= disbursement
+                total_distributed += disbursement
+
+        # Log fund activity
+        activity = {
+            "round": round_num,
+            "contributions": total_contributions,
+            "distributed": total_distributed,
+            "fund_balance": self.fund_balance,
+            "needy_count": len(needy_agents),
+        }
+        self.fund_history.append(activity)
+
+        if total_contributions > 0 or total_distributed > 0:
+            print(
+                f"[Governance] Mutual aid: collected {total_contributions:.1f} tons, "
+                f"distributed {total_distributed:.1f} tons, "
+                f"fund balance: {self.fund_balance:.1f} tons"
+            )
+
+        return adjustments
+
+    def format_fund_status(self) -> str:
+        """Format fund status for agent context."""
+        aid_rules = self.active_rules_by_type("mutual_aid")
+        if not aid_rules:
+            return ""
+        return (
+            f"Community mutual aid fund balance: {self.fund_balance:.1f} tons "
+            f"(${self.fund_balance * 1000:,.0f})."
+        )
+
     def get_pending_expulsions(self, num_agents: int) -> list[dict]:
         """Return expulsion rules that have majority support.
 
@@ -225,12 +300,16 @@ class GovernanceRegistry:
                 for v in self.violation_history
             ],
             "rule_counter": self._rule_counter,
+            "fund_balance": self.fund_balance,
+            "fund_history": self.fund_history,
         }
 
     @classmethod
     def from_dict(cls, data: dict) -> "GovernanceRegistry":
         registry = cls()
         registry._rule_counter = data.get("rule_counter", 0)
+        registry.fund_balance = data.get("fund_balance", 0.0)
+        registry.fund_history = data.get("fund_history", [])
         for rule_id, rule_data in data.get("rules", {}).items():
             registry.rules[rule_id] = GovernanceRule.from_dict(rule_data)
         for v_data in data.get("violation_history", []):
