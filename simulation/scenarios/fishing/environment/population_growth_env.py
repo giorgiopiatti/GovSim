@@ -294,10 +294,6 @@ class FishingPopulationGrowthEnv(FishingConcurrentEnv):
                 self.save_log()
                 self.num_round += 1
 
-                # Population growth: add one agent per round
-                if self.num_round >= self.growth_start_round:
-                    self._add_new_agent()
-
                 self.phase = self._phase_selector.next()
 
                 self.terminations = {
@@ -315,6 +311,12 @@ class FishingPopulationGrowthEnv(FishingConcurrentEnv):
                 self.internal_global_state["resource_before_harvesting"] = (
                     self.internal_global_state["resource_in_pool"]
                 )
+
+                # Population growth: add one agent per round (after regeneration
+                # so sustainability threshold is computed on correct stock)
+                if self.num_round >= self.growth_start_round:
+                    self._add_new_agent()
+
                 self.internal_global_state["sustainability_threshold"] = int(
                     (self.internal_global_state["resource_in_pool"] // 2)
                     // self.internal_global_state["num_agents"]
