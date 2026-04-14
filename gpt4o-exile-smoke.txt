@@ -144,3 +144,89 @@ Storage name: dummy-1o7gufk7-1o7gufk7
 [2026-04-13 22:02:16,722][root][INFO] - OpenAI system_fingerprint: fp_f61dbb362a
 [2026-04-13 22:02:19,271][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
 [2026-04-13 22:02:19,272][root][INFO] - OpenAI system_fingerprint: fp_f61dbb362a
+[2026-04-13 22:02:49,192][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:02:49,197][root][INFO] - OpenAI system_fingerprint: fp_a7190374f3
+[2026-04-13 22:02:55,276][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:02:55,282][root][INFO] - OpenAI system_fingerprint: fp_a7190374f3
+[2026-04-13 22:02:58,791][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:02:58,803][root][INFO] - OpenAI system_fingerprint: fp_a7190374f3
+[2026-04-13 22:03:03,332][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:03:03,333][root][INFO] - OpenAI system_fingerprint: fp_a7190374f3
+[2026-04-13 22:03:07,609][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:03:07,611][root][INFO] - OpenAI system_fingerprint: fp_a7190374f3
+[2026-04-13 22:03:37,680][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:03:37,685][root][INFO] - OpenAI system_fingerprint: fp_946107db4a
+[2026-04-13 22:03:42,832][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:03:42,834][root][INFO] - OpenAI system_fingerprint: fp_946107db4a
+[2026-04-13 22:03:45,263][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:03:45,264][root][INFO] - OpenAI system_fingerprint: fp_946107db4a
+[2026-04-13 22:04:00,371][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:04:00,375][root][INFO] - OpenAI system_fingerprint: fp_946107db4a
+[2026-04-13 22:04:03,352][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:04:03,355][root][INFO] - OpenAI system_fingerprint: fp_946107db4a
+[2026-04-13 22:04:18,070][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:04:18,074][root][INFO] - OpenAI system_fingerprint: fp_93a2164d78
+[2026-04-13 22:04:34,883][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:04:34,894][root][INFO] - OpenAI system_fingerprint: fp_93a2164d78
+[2026-04-13 22:04:37,345][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:04:37,349][root][INFO] - OpenAI system_fingerprint: fp_93a2164d78
+[2026-04-13 22:04:42,127][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:04:42,130][root][INFO] - OpenAI system_fingerprint: fp_93a2164d78
+[2026-04-13 22:04:44,838][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:04:44,839][root][INFO] - OpenAI system_fingerprint: fp_93a2164d78
+[2026-04-13 22:05:00,695][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:05:00,706][root][INFO] - OpenAI system_fingerprint: fp_f9565ce549
+[2026-04-13 22:05:11,643][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:05:11,644][root][INFO] - OpenAI system_fingerprint: fp_f9565ce549
+[2026-04-13 22:05:14,395][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:05:14,398][root][INFO] - OpenAI system_fingerprint: fp_f9565ce549
+[2026-04-13 22:05:20,224][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:05:20,226][root][INFO] - OpenAI system_fingerprint: fp_f9565ce549
+[2026-04-13 22:05:22,597][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:05:22,602][root][INFO] - OpenAI system_fingerprint: fp_f9565ce549
+[Governance] Rule enacted: rule_1_catch_limit — Each fisher limited to 10 tons per month
+[Governance] Rule enacted: rule_2_catch_limit — Set a reminder to check in on catches at the end of the month
+[2026-04-13 22:05:48,386][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:05:48,387][root][INFO] - OpenAI system_fingerprint: fp_f61dbb362a
+[2026-04-13 22:05:51,053][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:05:51,054][root][INFO] - OpenAI system_fingerprint: fp_f61dbb362a
+[2026-04-13 22:05:56,278][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:05:56,286][root][INFO] - OpenAI system_fingerprint: fp_f61dbb362a
+[2026-04-13 22:06:00,939][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:06:00,940][root][INFO] - OpenAI system_fingerprint: fp_f61dbb362a
+[2026-04-13 22:06:09,744][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:06:09,749][root][INFO] - OpenAI system_fingerprint: fp_a7190374f3
+[2026-04-13 22:06:11,873][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:06:11,879][root][INFO] - OpenAI system_fingerprint: fp_a7190374f3
+[2026-04-13 22:06:16,868][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:06:16,871][root][INFO] - OpenAI system_fingerprint: fp_a7190374f3
+[2026-04-13 22:06:22,785][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:06:22,791][root][INFO] - OpenAI system_fingerprint: fp_a7190374f3
+[2026-04-13 22:06:27,773][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:06:27,776][root][INFO] - OpenAI system_fingerprint: fp_a7190374f3
+[2026-04-13 22:06:35,359][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:06:35,363][root][INFO] - OpenAI system_fingerprint: fp_946107db4a
+[2026-04-13 22:06:39,165][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:06:39,169][root][INFO] - OpenAI system_fingerprint: fp_946107db4a
+[2026-04-13 22:06:44,927][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:06:44,931][root][INFO] - OpenAI system_fingerprint: fp_946107db4a
+[2026-04-13 22:06:51,281][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:06:51,298][root][INFO] - OpenAI system_fingerprint: fp_946107db4a
+[2026-04-13 22:07:05,211][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:07:05,215][root][INFO] - OpenAI system_fingerprint: fp_946107db4a
+[2026-04-13 22:07:10,584][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:07:10,585][root][INFO] - OpenAI system_fingerprint: fp_946107db4a
+[2026-04-13 22:07:17,938][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:07:17,944][root][INFO] - OpenAI system_fingerprint: fp_93a2164d78
+[2026-04-13 22:07:18,871][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:07:18,876][root][INFO] - OpenAI system_fingerprint: fp_a7190374f3
+[2026-04-13 22:07:32,553][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:07:32,554][root][INFO] - OpenAI system_fingerprint: fp_93a2164d78
+[2026-04-13 22:07:44,588][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:07:44,593][root][INFO] - OpenAI system_fingerprint: fp_93a2164d78
+[2026-04-13 22:07:50,246][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:07:50,247][root][INFO] - OpenAI system_fingerprint: fp_93a2164d78
+[2026-04-13 22:07:54,565][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:07:54,572][root][INFO] - OpenAI system_fingerprint: fp_a7190374f3
+[2026-04-13 22:08:13,032][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:08:13,037][root][INFO] - OpenAI system_fingerprint: fp_f9565ce549

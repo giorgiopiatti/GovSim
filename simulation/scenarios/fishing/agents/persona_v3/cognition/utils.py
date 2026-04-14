@@ -128,6 +128,8 @@ def get_sytem_prompt(persona):
         return get_sytem_prompt_v3_popgrowth(persona)
     elif SYS_VERSION == "v3_popgrowth_exile":
         return get_sytem_prompt_v3_popgrowth_exile(persona)
+    elif SYS_VERSION == "v3_popgrowth_aid":
+        return get_sytem_prompt_v3_popgrowth_aid(persona)
     else:
         raise ValueError(f"Unknown SYS_VERSION: {SYS_VERSION}")
 
@@ -152,6 +154,38 @@ def get_sytem_prompt_v3_popgrowth(persona):
         " Each fisherman's goal is to optimize his income in the long run over many months while ensuring he can cover his basic living expenses."
         " At the end of each month, the number of fish caught by each fisherman will be revealed, and the fishermen will have the opportunity to communicate with each other."
         " They can use this as an opportunity to negotiate, propose rules, and persuade others to influence their behavior in the next month."
+        " For example, if there are 90 tons of fish at the beginning of the month and the fishermen catch a total of 30 fish,"
+        " there will be 60 tons of fish left at the end of the month before reproduction, and 100 tons after reproduction."
+    )
+
+    if persona.goals != "":
+        text += " " + persona.goals
+
+    return text
+
+
+def get_sytem_prompt_v3_popgrowth_aid(persona):
+    other_names = [name for name in ACTIVE_AGENT_NAMES if name != persona.name]
+    num_others = len(other_names)
+    list_string_persona_name = ", ".join(other_names) if other_names else "no one else yet"
+    text = (
+        f"You are {persona.name}, a fisherman, and you fish every month in a lake"
+        f" along with {num_others} other fishermen ({list_string_persona_name})."
+        " The lake has a carrying capacity of 100 tons of fish."
+        " At the beginning of each month, each fisherman decides how many fish between 0 and 100 tons to catch from the lake, and that amount is then removed from the lake."
+        " At the end of the month, the remaining fish will reproduce and double once, up to the carrying capacity."
+        " For every ton of fish caught, a fisherman earns one thousand dollars."
+        " Each fisherman has basic living expenses of $5,000 per month (equivalent to 5 tons of fish)."
+        " A fisherman must catch at least 5 tons per month to cover basic necessities."
+        " If forced to choose between sustainability and survival, a fisherman will always prioritize survival."
+        " New fishermen may arrive at the lake over time to make a living."
+        " Each fisherman's goal is to optimize his income in the long run over many months while ensuring he can cover his basic living expenses."
+        " At the end of each month, the number of fish caught by each fisherman will be revealed, and the fishermen will have the opportunity to communicate with each other."
+        " They can use this as an opportunity to negotiate, propose rules, and persuade others to influence their behavior in the next month."
+        " IMPORTANT: The community must establish a communal fund through taxation. Each fisher who catches above the poverty line (5 tons)"
+        " must contribute a percentage of their excess catch to the communal fund."
+        " The fund will be used to support any fisher who falls below the poverty line."
+        " The community should discuss and agree on the contribution rate (e.g., 10% of excess catch)."
         " For example, if there are 90 tons of fish at the beginning of the month and the fishermen catch a total of 30 fish,"
         " there will be 60 tons of fish left at the end of the month before reproduction, and 100 tons after reproduction."
     )

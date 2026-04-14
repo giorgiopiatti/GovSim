@@ -146,23 +146,29 @@ class GovernanceRegistry:
         rate = escalation[rate_idx]
         return last_violation.excess * rate
 
-    def process_mutual_aid(
+    def process_taxation(
         self,
         catches: dict[str, float],
         poverty_line: float,
         round_num: int,
     ) -> dict[str, float]:
-        """Process mutual aid fund: collect contributions, distribute to needy.
+        """Process taxation/fund: collect contributions, distribute to needy.
+
+        Supports flat and progressive taxation:
+        - Flat: {"contribution_rate": 0.1} — everyone pays 10% of excess above poverty
+        - Progressive: {"contribution_rate": 0.1, "progressive": true} — rate scales
+          with how far above poverty the agent is. An agent at 2x poverty pays 2x the base rate.
 
         Returns a dict of agent_id -> adjustment (positive = received, negative = contributed).
         """
-        aid_rules = self.active_rules_by_type("mutual_aid")
+        aid_rules = self.active_rules_by_type("taxation")
         if not aid_rules:
             return {}
 
-        # Use most recently enacted mutual aid rule
+        # Use most recently enacted taxation rule
         rule = max(aid_rules, key=lambda r: r.enacted_round)
-        contribution_rate = rule.parameters.get("contribution_rate", 0.1)
+        base_rate = rule.parameters.get("contribution_rate", 0.1)
+        progressive = rule.parameters.get("progressive", False)
 
         adjustments = {}
         total_contributions = 0.0
@@ -172,7 +178,13 @@ class GovernanceRegistry:
         for agent_id, caught in catches.items():
             if caught > poverty_line:
                 excess = caught - poverty_line
-                contribution = excess * contribution_rate
+                if progressive:
+                    # Rate scales with how far above poverty: 2x poverty = 2x rate
+                    multiplier = caught / poverty_line - 1.0
+                    rate = min(base_rate * multiplier, 0.5)  # cap at 50%
+                else:
+                    rate = base_rate
+                contribution = excess * rate
                 adjustments[agent_id] = -contribution
                 total_contributions += contribution
             elif caught < poverty_line:
@@ -211,7 +223,7 @@ class GovernanceRegistry:
 
     def format_fund_status(self) -> str:
         """Format fund status for agent context."""
-        aid_rules = self.active_rules_by_type("mutual_aid")
+        aid_rules = self.active_rules_by_type("taxation")
         if not aid_rules:
             return ""
         return (

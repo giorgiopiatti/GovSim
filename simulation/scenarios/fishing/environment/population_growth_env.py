@@ -196,14 +196,14 @@ class FishingPopulationGrowthEnv(FishingConcurrentEnv):
                     f"Now {len(self.agents)} agents."
                 )
 
-    def _process_mutual_aid(self):
+    def _process_taxation(self):
         """Process mutual aid fund contributions and distributions."""
         registry = self._get_governance_registry()
         if not registry or not self.governance_enabled:
             return
 
         catches = self.internal_global_state["last_collected_resource"]
-        adjustments = registry.process_mutual_aid(
+        adjustments = registry.process_taxation(
             catches=catches,
             poverty_line=self.poverty_line_tons,
             round_num=self.num_round,
@@ -354,7 +354,7 @@ class FishingPopulationGrowthEnv(FishingConcurrentEnv):
                 if self.governance_enabled:
                     self._detect_violations()
                     self._apply_penalties()
-                    self._process_mutual_aid()
+                    self._process_taxation()
                     self._execute_expulsions()
 
                 self.save_log()
