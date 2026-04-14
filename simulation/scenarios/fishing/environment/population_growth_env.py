@@ -156,6 +156,46 @@ class FishingPopulationGrowthEnv(FishingConcurrentEnv):
         )
         return True
 
+    def _execute_expulsions(self):
+        """Execute any pending expulsion rules with majority support."""
+        registry = self._get_governance_registry()
+        if not registry or not self.governance_enabled:
+            return
+
+        expulsions = registry.get_pending_expulsions(len(self.agents))
+        for exp in expulsions:
+            target_name = exp["target_name"]
+            # Resolve name to agent_id
+            target_id = None
+            for aid, name in self.agent_id_to_name.items():
+                if name == target_name:
+                    target_id = aid
+                    break
+
+            if target_id and target_id in self.agents:
+                self.agents.remove(target_id)
+                self.internal_global_state["num_agents"] = float(len(self.agents))
+
+                # Rebuild agent selector
+                self._agent_selector = agent_selector(self.agents)
+
+                # Recalculate sustainability threshold
+                self.internal_global_state["sustainability_threshold"] = int(
+                    (self.internal_global_state["resource_in_pool"] // 2)
+                    // self.internal_global_state["num_agents"]
+                )
+
+                # Update dynamic agent name list
+                cognition_utils.ACTIVE_AGENT_NAMES = [
+                    self.agent_id_to_name.get(a, a) for a in self.agents
+                ]
+
+                registry.mark_expulsion_executed(exp["rule_id"], self.num_round)
+                print(
+                    f"[Governance] {target_name} has been expelled from the fishery. "
+                    f"Now {len(self.agents)} agents."
+                )
+
     def _detect_violations(self):
         """Post-catch: check all agents' catches against active catch limits."""
         registry = self._get_governance_registry()
@@ -282,6 +322,7 @@ class FishingPopulationGrowthEnv(FishingConcurrentEnv):
             # Process governance rules from conversation
             if isinstance(action, PersonaActionChat) and self.governance_enabled:
                 self._process_governance_rules(action)
+                self._execute_expulsions()
         elif self.phase == "home":
             assert action.location == "home"
             self._step_home(action)

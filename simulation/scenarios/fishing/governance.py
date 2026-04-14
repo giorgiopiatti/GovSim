@@ -144,6 +144,30 @@ class GovernanceRegistry:
         rate = escalation[rate_idx]
         return last_violation.excess * rate
 
+    def get_pending_expulsions(self, num_agents: int) -> list[dict]:
+        """Return expulsion rules that have majority support.
+
+        An expulsion rule is enacted when votes_for > num_agents / 2.
+        Returns list of {"rule_id": ..., "target_agent": ..., "target_name": ...}
+        """
+        expulsions = []
+        for rule in self.active_rules_by_type("expulsion"):
+            target = rule.parameters.get("target_agent")
+            target_name = rule.parameters.get("target_name", target)
+            if rule.votes_for > num_agents / 2:
+                expulsions.append({
+                    "rule_id": rule.rule_id,
+                    "target_agent": target,
+                    "target_name": target_name,
+                })
+        return expulsions
+
+    def mark_expulsion_executed(self, rule_id: str, round_num: int):
+        """Mark an expulsion rule as executed (so it doesn't fire again)."""
+        if rule_id in self.rules:
+            self.rules[rule_id].status = "executed"
+            print(f"[Governance] Expulsion executed: {rule_id} at round {round_num}")
+
     def get_violations_for_round(self, round_num: int) -> list[Violation]:
         return [v for v in self.violation_history if v.round_num == round_num]
 
@@ -166,14 +190,23 @@ class GovernanceRegistry:
             )
         return " ".join(lines)
 
+    def get_recent_expulsions(self) -> list[GovernanceRule]:
+        """Return recently executed expulsion rules."""
+        return [r for r in self.rules.values()
+                if r.rule_type == "expulsion" and r.status == "executed"]
+
     def format_active_rules_summary(self) -> str:
         """Format active rules for agent context."""
         rules = self.active_rules()
-        if not rules:
+        expelled = self.get_recent_expulsions()
+        if not rules and not expelled:
             return ""
         lines = []
         for r in rules:
             lines.append(f"- {r.description} (enacted round {r.enacted_round})")
+        for r in expelled:
+            target = r.parameters.get("target_name", "unknown")
+            lines.append(f"- {target} was expelled from the fishery (round {r.enacted_round})")
         return "Active community rules:\n" + "\n".join(lines)
 
     def to_dict(self) -> dict:
