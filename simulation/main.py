@@ -1,4 +1,11 @@
 import os
+
+# Limit PyTorch/OpenMP CPU threading to prevent embedding model from saturating all cores.
+# Without this, each SentenceTransformer inference uses all available cores via OpenMP,
+# making it impossible to run multiple simulations in parallel.
+os.environ["OMP_NUM_THREADS"] = "1"
+os.environ["MKL_NUM_THREADS"] = "1"
+
 import shutil
 import uuid
 
