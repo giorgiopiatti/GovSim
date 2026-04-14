@@ -13,6 +13,7 @@ mix_llm: [] # disable
 
 seed: 42
 debug: false
+restore_from: ''  # path to experiment dir to restore checkpoint from
 
 # Ideally we would only need to change the following two lines to run a different experiments
   

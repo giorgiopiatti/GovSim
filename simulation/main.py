@@ -125,6 +125,8 @@ def main(cfg: DictConfig):
 
     embedding_model = EmbeddingModel(device="cpu")
 
+    restore_from = cfg.get("restore_from", "")
+
     if cfg.experiment.scenario == "fishing":
         run_scenario_fishing(
             cfg.experiment,
@@ -133,6 +135,7 @@ def main(cfg: DictConfig):
             wrapper_framework,
             embedding_model,
             experiment_storage,
+            restore_from=restore_from,
         )
     elif cfg.experiment.scenario == "sheep":
         run_scenario_sheep(

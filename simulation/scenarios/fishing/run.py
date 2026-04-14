@@ -19,6 +19,7 @@ def run(
     framework_wrapper: ModelWandbWrapper,
     embedding_model: EmbeddingModel,
     experiment_storage: str,
+    restore_from: str = "",
 ):
     if cfg.agent.agent_package == "persona_v3":
         from .agents.persona_v3 import FishingPersona
@@ -84,7 +85,6 @@ def run(
         raise ValueError(f"Unknown environment class: {cfg.env.class_name}")
 
     checkpoint_interval = int(os.environ.get("GOVSIM_CHECKPOINT_INTERVAL", "1"))
-    restore_from = os.environ.get("GOVSIM_RESTORE_FROM", "")
     ckpt = CheckpointManager(experiment_storage, checkpoint_interval=checkpoint_interval)
 
     agent_id, obs = env.reset()
