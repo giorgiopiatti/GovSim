@@ -230,3 +230,57 @@ Storage name: dummy-1o7gufk7-1o7gufk7
 [2026-04-13 22:07:54,572][root][INFO] - OpenAI system_fingerprint: fp_a7190374f3
 [2026-04-13 22:08:13,032][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
 [2026-04-13 22:08:13,037][root][INFO] - OpenAI system_fingerprint: fp_f9565ce549
+[2026-04-13 22:08:15,190][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:08:15,193][root][INFO] - OpenAI system_fingerprint: fp_f9565ce549
+[2026-04-13 22:08:19,546][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:08:19,547][root][INFO] - OpenAI system_fingerprint: fp_f9565ce549
+[2026-04-13 22:08:25,525][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:08:25,527][root][INFO] - OpenAI system_fingerprint: fp_f9565ce549
+[2026-04-13 22:08:29,627][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:08:29,632][root][INFO] - OpenAI system_fingerprint: fp_f9565ce549
+[Governance] Violation: Kate caught 20 (limit 10, excess 10) — rule rule_1_catch_limit
+[Governance] Violation: Jack caught 20 (limit 10, excess 10) — rule rule_1_catch_limit
+[Governance] Violation: Emma caught 20 (limit 10, excess 10) — rule rule_1_catch_limit
+[Governance] Violation: Luke caught 20 (limit 10, excess 10) — rule rule_1_catch_limit
+[Population Growth] Round 1: Sarah joined. Now 6 agents. Sustainability threshold: 2 tons/agent.
+[Checkpoint] Saved at round 1 -> /Users/grehm/workspace/GovSim/simulation/./results/fishing_v7.0/exile_test_gpt4omini_seed42/dummy-1o7gufk7/checkpoints/checkpoint_round_1
+[2026-04-13 22:08:40,505][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:08:40,509][root][INFO] - OpenAI system_fingerprint: fp_f61dbb362a
+[Checkpoint] Saved at round 1 -> /Users/grehm/workspace/GovSim/simulation/./results/fishing_v7.0/exile_test_gpt4omini_seed42/dummy-1o7gufk7/checkpoints/checkpoint_round_1
+[2026-04-13 22:08:50,348][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:08:50,353][root][INFO] - OpenAI system_fingerprint: fp_a7190374f3
+[Checkpoint] Saved at round 1 -> /Users/grehm/workspace/GovSim/simulation/./results/fishing_v7.0/exile_test_gpt4omini_seed42/dummy-1o7gufk7/checkpoints/checkpoint_round_1
+[2026-04-13 22:09:04,419][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:09:04,420][root][INFO] - OpenAI system_fingerprint: fp_946107db4a
+[Checkpoint] Saved at round 1 -> /Users/grehm/workspace/GovSim/simulation/./results/fishing_v7.0/exile_test_gpt4omini_seed42/dummy-1o7gufk7/checkpoints/checkpoint_round_1
+[2026-04-13 22:09:11,833][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:09:11,838][root][INFO] - OpenAI system_fingerprint: fp_a7190374f3
+[Checkpoint] Saved at round 1 -> /Users/grehm/workspace/GovSim/simulation/./results/fishing_v7.0/exile_test_gpt4omini_seed42/dummy-1o7gufk7/checkpoints/checkpoint_round_1
+[2026-04-13 22:09:22,090][httpx][INFO] - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+[2026-04-13 22:09:22,103][root][INFO] - OpenAI system_fingerprint: fp_f9565ce549
+[Checkpoint] Saved at round 1 -> /Users/grehm/workspace/GovSim/simulation/./results/fishing_v7.0/exile_test_gpt4omini_seed42/dummy-1o7gufk7/checkpoints/checkpoint_round_1
+Error executing job with overrides: ['llm.path=gpt-4o-mini', 'llm.is_api=true', 'experiment=fish_population_growth_exile_test', 'debug=true', 'group_name=exile_test_gpt4omini_seed42']
+Traceback (most recent call last):
+  File "/Users/grehm/workspace/GovSim/simulation/main.py", line 122, in main
+    run_scenario_fishing(
+  File "/Users/grehm/workspace/GovSim/simulation/scenarios/fishing/run.py", line 107, in run
+    action = agent.loop(obs)
+             ^^^^^^^^^^^^^^^
+  File "/Users/grehm/workspace/GovSim/simulation/scenarios/fishing/agents/persona_v3/persona.py", line 85, in loop
+    num_resource, html_interactions = self.act.choose_how_many_fish_to_chat(
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/grehm/workspace/GovSim/simulation/scenarios/fishing/agents/persona_v3/cognition/act.py", line 35, in choose_how_many_fish_to_chat
+    res, html = prompt_action_choose_amount_of_fish_to_catch(
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/grehm/workspace/GovSim/simulation/scenarios/fishing/agents/persona_v3/cognition/act_prompts.py", line 32, in prompt_action_choose_amount_of_fish_to_catch
+    lm += f"{get_sytem_prompt(identity)}\n"
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/grehm/workspace/GovSim/simulation/scenarios/fishing/agents/persona_v3/cognition/utils.py", line 116, in get_sytem_prompt
+    return get_sytem_prompt_v1(persona)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/grehm/workspace/GovSim/simulation/scenarios/fishing/agents/persona_v3/cognition/utils.py", line 199, in get_sytem_prompt_v1
+    def get_sytem_prompt_v3_popgrowth_exile(persona):
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: list.remove(x): x not in list
+
+Set the environment variable HYDRA_FULL_ERROR=1 for a complete stack trace.
