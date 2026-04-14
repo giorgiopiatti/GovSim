@@ -74,6 +74,14 @@ class CheckpointManager:
             "rewards": env.rewards,
             "logger_global_step": logger.global_step if logger else 0,
         }
+        # Save population growth state if present
+        if hasattr(env, 'agent_join_round'):
+            env_state["agent_join_round"] = env.agent_join_round
+        # Save governance registry if present
+        gov = env.internal_global_state.get("governance")
+        if gov is not None:
+            env_state["governance_registry"] = gov.to_dict()
+
         with open(os.path.join(ckpt_path, "env_state.json"), "w") as f:
             json.dump(env_state, f, indent=2, default=str)
 
@@ -152,6 +160,8 @@ class CheckpointManager:
         env.internal_global_state["wanted_resource"] = saved_state[
             "wanted_resource"
         ]
+        # Reset action dict — will be repopulated as agents submit decisions
+        env.internal_global_state["action"] = {}
         env.internal_global_state["last_collected_resource"] = saved_state[
             "last_collected_resource"
         ]
@@ -173,20 +183,54 @@ class CheckpointManager:
             import pandas as pd
             env.df_acc = [pd.read_json(partial_log)]
 
-        # Rebuild agent/phase selectors to correct position
-        from pettingzoo.utils import agent_selector
-        env._agent_selector = agent_selector(env.agents)
-        env._phase_selector = agent_selector(
+        # Rebuild agent/phase selectors.
+        #
+        # Checkpoints are saved at round boundaries — after the last agent
+        # completes the "home" phase. At that point:
+        #   - phase = "pool" (first phase of next round)
+        #   - agent_selection = first agent
+        #
+        # The agent_selector.next() advances _current_agent THEN returns
+        # agent_order[_current_agent - 1]. So after reset() + next(),
+        # _current_agent=1 and selected_agent=agents[0].
+        #
+        # We rebuild selectors fresh and call next() once to position them
+        # at the start of the round, matching the saved state.
+        from pettingzoo.utils import agent_selector as ag_sel
+
+        env._phase_selector = ag_sel(
             [env.POOL_LOCATION, "pool_after_harvesting", "restaurant", "home"]
         )
-        # Advance selectors to match saved state
-        # The phase selector needs to point to the current phase
-        phases = [env.POOL_LOCATION, "pool_after_harvesting", "restaurant", "home"]
-        while env._phase_selector.next() != env.phase:
-            pass
-        # Agent selector needs to point to current agent
-        while env._agent_selector.next() != env.agent_selection:
-            pass
+        env.phase = env._phase_selector.next()  # -> "pool"
+
+        env._agent_selector = ag_sel(env.agents)
+        env.agent_selection = env._agent_selector.next()  # -> first agent
+
+        # Initialize all per-agent state that reset/init_agent would have set
+        for agent in env.agents:
+            if agent not in env.rewards:
+                env.rewards[agent] = 0.0
+            if agent not in env.terminations:
+                env.terminations[agent] = False
+
+        # Restore population growth state if present
+        if hasattr(env, 'agent_join_round') and "agent_join_round" in env_state:
+            env.agent_join_round = env_state["agent_join_round"]
+            # Update active agent names for dynamic system prompts
+            try:
+                from simulation.scenarios.fishing.agents.persona_v3.cognition import utils as cognition_utils
+                cognition_utils.ACTIVE_AGENT_NAMES = [
+                    env.agent_id_to_name.get(a, a) for a in env.agents
+                ]
+            except ImportError:
+                pass
+
+        # Restore governance registry if present
+        if "governance_registry" in env_state:
+            from simulation.scenarios.fishing.governance import GovernanceRegistry
+            env.internal_global_state["governance"] = GovernanceRegistry.from_dict(
+                env_state["governance_registry"]
+            )
 
         # Restore random state
         import numpy as np
