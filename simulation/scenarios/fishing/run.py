@@ -24,7 +24,10 @@ def run(
         from .agents.persona_v3 import FishingPersona
         from .agents.persona_v3.cognition import utils as cognition_utils
 
-        valid_sys_versions = ["v1", "v3", "v3_p1", "v3_p2", "v3_p3", "v3_nocom", "v3_popgrowth"]
+        valid_sys_versions = [
+            "v1", "v3", "v3_p1", "v3_p2", "v3_p3", "v3_nocom",
+            "v3_popgrowth", "v3_popgrowth_exile", "v3_popgrowth_aid", "v3_popgrowth_progtax",
+        ]
         if cfg.agent.system_prompt in valid_sys_versions:
             cognition_utils.SYS_VERSION = cfg.agent.system_prompt
         else:
