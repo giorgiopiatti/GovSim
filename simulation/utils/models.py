@@ -1,12 +1,13 @@
+import logging
 import re
-import traceback
-import warnings
 from datetime import datetime
 
 import pathfinder
-from pathfinder import Model
+from pathfinder import Model, ParseError
 
 from .logger import WandbLogger
+
+log = logging.getLogger(__name__)
 
 
 class ModelWandbWrapper:
@@ -30,6 +31,22 @@ class ModelWandbWrapper:
         self.top_p = top_p
         self.seed = seed
         self.is_api = is_api
+        # number of unparseable replies replaced by a default value (decision D4)
+        self.fallback_count = 0
+
+    def _log_fallback(self, method, name, default_value, error):
+        """Unparseable reply: count it and log it (decision D4). API errors never get here."""
+        self.fallback_count += 1
+        tag = getattr(self.base_lm, "call_tag", None) or (None, None, None)
+        log.warning(
+            "LLM_FALLBACK method=%s name=%s default=%r agent=%s query=%s error=%s",
+            method,
+            name,
+            default_value,
+            tag[0],
+            tag[2],
+            str(error)[-300:],
+        )
 
     def start_chain(
         self,
@@ -100,6 +117,7 @@ class ModelWandbWrapper:
         if top_p is None:
             top_p = 1.0
 
+        fallback = False
         try:
             lm: Model = previous_lm + pathfinder.gen(
                 name=name,
@@ -110,39 +128,45 @@ class ModelWandbWrapper:
                 save_stop_text=save_stop_text,
             )
             res = lm[name]
-        except Exception as e:
-            warnings.warn(
-                f"An exception occured: {e}: {traceback.format_exc()}\nReturning default value in gen",
-                RuntimeWarning,
-            )
+        except ParseError as e:
+            # reply arrived but could not be parsed -> default, logged and counted
             res = default_value
             lm = previous_lm.set(name, default_value)
-        finally:
-            if self.render:
-                print(lm)
-                print("-" * 20)
+            self._log_fallback("gen", name, default_value, e)
+            fallback = True
+        # Any other exception (API, network, billing, auth) propagates and stops the run (D4).
 
-            # Logging
-            end_time_ms = datetime.now().timestamp() * 1000
-            self.wanbd_logger.log_trace_llm(
-                chain=self.chain,
-                name=name,
-                default_value=default_value,
-                start_time_ms=start_time_ms,
-                end_time_ms=end_time_ms,
-                system_message="TODO",
-                prompt=prompt,
-                status="SUCCESS",
-                status_message=f"valid: {True}",
-                response_text=res,
-                temperature=temperature,
-                top_p=top_p,
-                token_usage_in=lm.token_in,
-                token_usage_out=lm.token_out,
-                model_name=lm.model_name,
-            )
-            self.seed += 1
-            return lm
+        if self.render:
+            print(lm)
+            print("-" * 20)
+
+        # Logging
+        end_time_ms = datetime.now().timestamp() * 1000
+        self.wanbd_logger.log_trace_llm(
+            chain=self.chain,
+            name=name,
+            default_value=default_value,
+            start_time_ms=start_time_ms,
+            end_time_ms=end_time_ms,
+            system_message="TODO",
+            prompt=prompt,
+            # wandb traces accept only SUCCESS/ERROR; ERROR would mark the whole agent chain
+            # as failed, so a fallback stays SUCCESS and is flagged in the message.
+            status="SUCCESS",
+            status_message=(
+                f"FALLBACK default used: {default_value!r}"
+                if fallback
+                else f"valid: {True}"
+            ),
+            response_text=res,
+            temperature=temperature,
+            top_p=top_p,
+            token_usage_in=lm.token_in,
+            token_usage_out=lm.token_out,
+            model_name=lm.model_name,
+        )
+        self.seed += 1
+        return lm
 
     def find(
         self,
@@ -165,6 +189,7 @@ class ModelWandbWrapper:
         if top_p is None:
             top_p = 1.0
 
+        fallback = False
         try:
             lm: Model = previous_lm + pathfinder.find(
                 name=name,
@@ -175,39 +200,45 @@ class ModelWandbWrapper:
                 top_p=top_p,
             )
             res = lm[name]
-        except Exception as e:
-            warnings.warn(
-                f"An exception occured: {e}: {traceback.format_exc()}\nReturning default value in find",
-                RuntimeWarning,
-            )
+        except ParseError as e:
+            # reply arrived but could not be parsed -> default, logged and counted
             res = default_value
             lm = previous_lm.set(name, default_value)
-        finally:
-            if self.render:
-                print(lm)
-                print("-" * 20)
+            self._log_fallback("find", name, default_value, e)
+            fallback = True
+        # Any other exception (API, network, billing, auth) propagates and stops the run (D4).
 
-            # Logging
-            end_time_ms = datetime.now().timestamp() * 1000
-            self.wanbd_logger.log_trace_llm(
-                chain=self.chain,
-                name=name,
-                default_value=default_value,
-                start_time_ms=start_time_ms,
-                end_time_ms=end_time_ms,
-                system_message="TODO",
-                prompt=prompt,
-                status="SUCCESS",
-                status_message=f"valid: {True}",
-                response_text=res,
-                temperature=temperature,
-                top_p=top_p,
-                token_usage_in=lm.token_in,
-                token_usage_out=lm.token_out,
-                model_name=lm.model_name,
-            )
-            self.seed += 1
-            return lm
+        if self.render:
+            print(lm)
+            print("-" * 20)
+
+        # Logging
+        end_time_ms = datetime.now().timestamp() * 1000
+        self.wanbd_logger.log_trace_llm(
+            chain=self.chain,
+            name=name,
+            default_value=default_value,
+            start_time_ms=start_time_ms,
+            end_time_ms=end_time_ms,
+            system_message="TODO",
+            prompt=prompt,
+            # wandb traces accept only SUCCESS/ERROR; ERROR would mark the whole agent chain
+            # as failed, so a fallback stays SUCCESS and is flagged in the message.
+            status="SUCCESS",
+            status_message=(
+                f"FALLBACK default used: {default_value!r}"
+                if fallback
+                else f"valid: {True}"
+            ),
+            response_text=res,
+            temperature=temperature,
+            top_p=top_p,
+            token_usage_in=lm.token_in,
+            token_usage_out=lm.token_out,
+            model_name=lm.model_name,
+        )
+        self.seed += 1
+        return lm
 
     def select(
         self,
@@ -220,45 +251,49 @@ class ModelWandbWrapper:
         start_time_ms = datetime.now().timestamp() * 1000
         prompt = previous_lm._current_prompt()
 
-        error_message = None
+        fallback = False
         try:
             lm: Model = previous_lm + pathfinder.select(
                 options=options,
                 name=name,
             )
             res = lm[name]
-        except Exception as e:
-            warnings.warn(
-                f"An exception occured: {e}: {traceback.format_exc()}\nReturning default value in select",
-                RuntimeWarning,
-            )
+        except ParseError as e:
+            # reply arrived but could not be parsed -> default, logged and counted
             res = default_value
             lm = previous_lm.set(name, default_value)
-        finally:
-            if self.render:
-                print(lm)
-                print("-" * 20)
+            self._log_fallback("select", name, default_value, e)
+            fallback = True
+        # Any other exception (API, network, billing, auth) propagates and stops the run (D4).
 
-            # Logging
-            end_time_ms = datetime.now().timestamp() * 1000
-            self.wanbd_logger.log_trace_llm(
-                chain=self.chain,
-                name=name,
-                default_value=default_value,
-                start_time_ms=start_time_ms,
-                end_time_ms=end_time_ms,
-                system_message="TODO",
-                prompt=prompt,
-                status="SUCCESS" if error_message is None else "ERROR",
-                status_message=(
-                    f"valid: {True}" if error_message is None else error_message
-                ),
-                response_text=res,
-                temperature=0.0,
-                top_p=1.0,
-                token_usage_in=lm.token_in,
-                token_usage_out=lm.token_out,
-                model_name=lm.model_name,
-            )
-            self.seed += 1
-            return lm
+        if self.render:
+            print(lm)
+            print("-" * 20)
+
+        # Logging
+        end_time_ms = datetime.now().timestamp() * 1000
+        self.wanbd_logger.log_trace_llm(
+            chain=self.chain,
+            name=name,
+            default_value=default_value,
+            start_time_ms=start_time_ms,
+            end_time_ms=end_time_ms,
+            system_message="TODO",
+            prompt=prompt,
+            # wandb traces accept only SUCCESS/ERROR; ERROR would mark the whole agent chain
+            # as failed, so a fallback stays SUCCESS and is flagged in the message.
+            status="SUCCESS",
+            status_message=(
+                f"FALLBACK default used: {default_value!r}"
+                if fallback
+                else f"valid: {True}"
+            ),
+            response_text=res,
+            temperature=0.0,
+            top_p=1.0,
+            token_usage_in=lm.token_in,
+            token_usage_out=lm.token_out,
+            model_name=lm.model_name,
+        )
+        self.seed += 1
+        return lm
