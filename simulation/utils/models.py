@@ -131,7 +131,9 @@ class ModelWandbWrapper:
         except ParseError as e:
             # reply arrived but could not be parsed -> default, logged and counted
             res = default_value
-            lm = previous_lm.set(name, default_value)
+            # keep the reply state carried by the error, so the rest of the chain does not re-ask
+            base = e.lm if e.lm is not None else previous_lm
+            lm = base.set(name, default_value)
             self._log_fallback("gen", name, default_value, e)
             fallback = True
         # Any other exception (API, network, billing, auth) propagates and stops the run (D4).
@@ -203,7 +205,9 @@ class ModelWandbWrapper:
         except ParseError as e:
             # reply arrived but could not be parsed -> default, logged and counted
             res = default_value
-            lm = previous_lm.set(name, default_value)
+            # keep the reply state carried by the error, so the rest of the chain does not re-ask
+            base = e.lm if e.lm is not None else previous_lm
+            lm = base.set(name, default_value)
             self._log_fallback("find", name, default_value, e)
             fallback = True
         # Any other exception (API, network, billing, auth) propagates and stops the run (D4).
@@ -261,7 +265,9 @@ class ModelWandbWrapper:
         except ParseError as e:
             # reply arrived but could not be parsed -> default, logged and counted
             res = default_value
-            lm = previous_lm.set(name, default_value)
+            # keep the reply state carried by the error, so the rest of the chain does not re-ask
+            base = e.lm if e.lm is not None else previous_lm
+            lm = base.set(name, default_value)
             self._log_fallback("select", name, default_value, e)
             fallback = True
         # Any other exception (API, network, billing, auth) propagates and stops the run (D4).
