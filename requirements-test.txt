@@ -1,0 +1,10 @@
+# Test environment = GovSim runtime (CPU-only) + test tools, so tests import the code exactly as it runs.
+# Setup: uv venv .venv-tests --python 3.11 && uv pip install --python .venv-tests -r requirements-test.txt --override requirements-test-overrides.txt
+# Not included: CUDA, vllm (imported lazily, Linux+GPU only), auto-gptq, bitsandbytes.
+-r requirements.txt
+-r pathfinder/requirements.txt
+torch
+marisa-trie
+setuptools<81   # wandb 0.16.1 imports pkg_resources (removed in setuptools 81)
+# pytest is pinned in requirements.txt (7.4.3)
+hypothesis

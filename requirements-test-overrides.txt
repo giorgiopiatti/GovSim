@@ -1,0 +1,5 @@
+# Version overrides for the test env (used with `uv pip install --override`).
+# numpy: setup.sh installs 1.26.4 after requirements.txt (which pins 1.24.4) - match what actually runs.
+# scipy: 1.15.x wheels fail to load on macOS 27 ("__thread_bss" dlopen error); >=1.16 needs numpy>=1.25.
+numpy==1.26.4
+scipy>=1.16
