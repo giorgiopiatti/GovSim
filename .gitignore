@@ -173,4 +173,8 @@ api_usage/*
 subskills/results/
 .~lock.*
 # Simulation results (game runs, logs, reasoning)
-simulation/results/
+simulation/results/**
+# ...except DVC pointer files (data itself lives in the DVC remote, see docs/dvc.md)
+!simulation/results/**/
+!simulation/results/**/*.dvc
+!simulation/results/**/.gitignore

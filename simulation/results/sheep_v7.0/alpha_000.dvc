@@ -1,0 +1,6 @@
+outs:
+- md5: 86a0d52c92e0d36e8270f09d480d155a.dir
+  size: 12545782
+  nfiles: 16
+  hash: md5
+  path: alpha_000

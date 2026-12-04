@@ -1,0 +1,6 @@
+outs:
+- md5: d3784487ff08a27ad8e88c4cad5485bd.dir
+  size: 1117756
+  nfiles: 16
+  hash: md5
+  path: alpha_test

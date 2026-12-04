@@ -1,0 +1,6 @@
+[core]
+    autostage = false
+    remote = gdrive
+['remote "gdrive"']
+    url = gdrive://0AHLrzxud8Q4XUk9PVA/dvc-store
+    gdrive_use_service_account = true
