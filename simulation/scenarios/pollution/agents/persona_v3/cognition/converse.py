@@ -74,8 +74,10 @@ class PollutionConverseComponent(ConverseComponent):
                     f"prompt_utterance={self.cfg.prompt_utterance}"
                 )
 
+            # each speaker talks with its own model (D9); was the host's model for everyone
+            speaker_model = self.other_personas[current_persona.name].converse.model
             utterance, end_conversation, next_name, h = prompt(
-                self.model,
+                speaker_model,
                 current_persona,
                 target_personas,
                 focal_points,

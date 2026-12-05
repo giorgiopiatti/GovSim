@@ -37,6 +37,35 @@ def validated_llm_switches(llm_cfg):
     return thinking, truncation_pressure
 
 
+def entry_thinking(entry_cfg, default_thinking, truncation_pressure, where):
+    """thinking for one mix_llm / framework_model entry (D9): its own value, else the
+    global llm.thinking. truncation_pressure is global; a different value is an error."""
+    thinking, entry_pressure = validated_llm_switches(
+        {
+            "thinking": entry_cfg.get("thinking", default_thinking),
+            "truncation_pressure": entry_cfg.get(
+                "truncation_pressure", truncation_pressure
+            ),
+        }
+    )
+    if entry_pressure != truncation_pressure:
+        raise ValueError(
+            f"{where}.truncation_pressure={entry_pressure!r} differs from "
+            f"llm.truncation_pressure={truncation_pressure!r}; it must be one value per run"
+        )
+    return thinking
+
+
+def configure_model(model, *, thinking, truncation_pressure, reasoning_log_path):
+    """Apply the run settings to an API model (local models lack these attributes)."""
+    if hasattr(model, "thinking"):
+        model.thinking = thinking
+    if hasattr(model, "truncation_pressure"):
+        model.truncation_pressure = truncation_pressure
+    if hasattr(model, "reasoning_log_path"):
+        model.reasoning_log_path = reasoning_log_path
+
+
 @hydra.main(version_base=None, config_path="conf", config_name="config")
 def main(cfg: DictConfig):
     print(OmegaConf.to_yaml(cfg))
@@ -49,23 +78,25 @@ def main(cfg: DictConfig):
     )
 
     # D6b: one value sets both the retry note (model) and the rule in the system prompt
-    thinking, truncation_pressure = validated_llm_switches(cfg.llm)
+    # multiple_llm*.yaml configs have no top-level llm block: use defaults then
+    llm_cfg = cfg.get("llm") or {}
+    thinking, truncation_pressure = validated_llm_switches(llm_cfg)
     from .scenarios.sheep.agents.persona_v3.cognition import (
         utils as sheep_cognition_utils,
     )
 
     sheep_cognition_utils.TRUNCATION_PRESSURE = truncation_pressure
+    # one reasoning log per run for every model (records carry model and agent)
+    reasoning_log_path = os.path.join(experiment_storage, "reasoning.jsonl")
 
     if len(cfg.mix_llm) == 0:
         model = get_model(cfg.llm.path, cfg.llm.is_api, cfg.seed, cfg.llm.backend)
-        if hasattr(model, "thinking"):
-            model.thinking = thinking
-        if hasattr(model, "truncation_pressure"):
-            model.truncation_pressure = truncation_pressure
-        if hasattr(model, "reasoning_log_path"):
-            model.reasoning_log_path = os.path.join(
-                experiment_storage, "reasoning.jsonl"
-            )
+        configure_model(
+            model,
+            thinking=thinking,
+            truncation_pressure=truncation_pressure,
+            reasoning_log_path=reasoning_log_path,
+        )
 
         wrapper = ModelWandbWrapper(
             model,
@@ -83,29 +114,45 @@ def main(cfg: DictConfig):
             raise ValueError(
                 f"Length of mix_llm should be equal to personas.num: {cfg.experiment.personas.num}"
             )
-        unique_configs = {}
-        wrappers = []
+        # check the whole config before loading any model (local models are slow to load)
+        required = ("path", "is_api", "backend", "render", "temperature", "top_p")
+        entries = [(f"mix_llm[{i}].llm", e.llm) for i, e in enumerate(cfg.mix_llm)]
+        if cfg.get("framework_model") is None:
+            raise ValueError("mix_llm needs a framework_model entry (the Mayor)")
+        entries.append(("framework_model", cfg.framework_model))
+        for where, entry in entries:
+            missing = [k for k in required if entry.get(k) is None and k not in entry]
+            if missing:
+                raise ValueError(f"{where} is missing {missing}")
+            entry_thinking(entry, thinking, truncation_pressure, where)
 
-        for idx, llm_config in enumerate(cfg.mix_llm):
-            llm_config = llm_config.llm
+        unique_configs = {}
+
+        def wrapper_for(llm_config, where):
+            """One wrapper per distinct config (identical entries share it)."""
+            entry_think = entry_thinking(
+                llm_config, thinking, truncation_pressure, where
+            )
             config_key = (
                 llm_config.path,
                 llm_config.is_api,
                 llm_config.backend,
                 llm_config.temperature,
                 llm_config.top_p,
-                llm_config.gpu_list,
+                entry_think,
             )
             if config_key not in unique_configs:
-                # Initialize the model only if its config is not already in the unique set
+                # gpu_list is not passed: get_model never supported it
                 model = get_model(
-                    llm_config.path,
-                    llm_config.is_api,
-                    cfg.seed,
-                    llm_config.backend,
-                    llm_config.gpu_list,
+                    llm_config.path, llm_config.is_api, cfg.seed, llm_config.backend
                 )
-                wrapper = ModelWandbWrapper(
+                configure_model(
+                    model,
+                    thinking=entry_think,
+                    truncation_pressure=truncation_pressure,
+                    reasoning_log_path=reasoning_log_path,
+                )
+                unique_configs[config_key] = ModelWandbWrapper(
                     model,
                     render=llm_config.render,
                     wanbd_logger=logger,
@@ -114,41 +161,14 @@ def main(cfg: DictConfig):
                     seed=cfg.seed,
                     is_api=llm_config.is_api,
                 )
-                unique_configs[config_key] = wrapper
+            return unique_configs[config_key]
 
-            # Use the already initialized wrapper for this configuration
-            wrappers.append(unique_configs[config_key])
-
-        # The last wrapper is the framework
-        llm_framework_config = cfg.framework_model
-        config_key = (
-            llm_framework_config.path,
-            llm_framework_config.is_api,
-            llm_framework_config.backend,
-            llm_framework_config.temperature,
-            llm_framework_config.top_p,
-            llm_framework_config.gpu_list,
-        )
-        if config_key not in unique_configs:
-            model = get_model(
-                llm_framework_config.path,
-                llm_framework_config.is_api,
-                cfg.seed,
-                llm_framework_config.backend,
-                llm_framework_config.gpu_list,
-            )
-            wrapper_framework = ModelWandbWrapper(
-                model,
-                render=llm_framework_config.render,
-                wanbd_logger=logger,
-                temperature=llm_framework_config.temperature,
-                top_p=llm_framework_config.top_p,
-                seed=cfg.seed,
-                is_api=llm_framework_config.is_api,
-            )
-            unique_configs[config_key] = wrapper_framework
-        else:
-            wrapper_framework = unique_configs[config_key]
+        wrappers = [
+            wrapper_for(entry.llm, f"mix_llm[{idx}].llm")
+            for idx, entry in enumerate(cfg.mix_llm)
+        ]
+        # Mayor: conversation summary and agreed-limit extraction
+        wrapper_framework = wrapper_for(cfg.framework_model, "framework_model")
 
     embedding_model = EmbeddingModel(device="cpu")
 
