@@ -9,6 +9,7 @@ llm:
   temperature: 0.0
   top_p: 1.0
   thinking: disabled # API reasoning models only (DeepSeek): disabled | enabled | null
+  truncation_pressure: true # D6b: tell agents a decision cut off by the length limit = no sheep
 
 mix_llm: [] # disable
 

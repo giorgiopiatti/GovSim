@@ -20,6 +20,23 @@ from .scenarios.pollution.run import run as run_scenario_pollution
 from .scenarios.sheep.run import run as run_scenario_sheep
 
 
+def validated_llm_switches(llm_cfg):
+    """Return (thinking, truncation_pressure) from the llm config, or raise before any
+    paid request. YAML turns `false`/`off` into a bool and a quoted "false" stays a
+    string, both of which would silently mean the wrong condition."""
+    thinking = llm_cfg.get("thinking", None)
+    if thinking not in ("disabled", "enabled", None):
+        raise ValueError(
+            f"llm.thinking must be disabled | enabled | null, got {thinking!r}"
+        )
+    truncation_pressure = llm_cfg.get("truncation_pressure", True)
+    if not isinstance(truncation_pressure, bool):
+        raise ValueError(
+            f"llm.truncation_pressure must be true | false, got {truncation_pressure!r}"
+        )
+    return thinking, truncation_pressure
+
+
 @hydra.main(version_base=None, config_path="conf", config_name="config")
 def main(cfg: DictConfig):
     print(OmegaConf.to_yaml(cfg))
@@ -31,10 +48,20 @@ def main(cfg: DictConfig):
         f"./results/{cfg.experiment.name}/{logger.run_name}",
     )
 
+    # D6b: one value sets both the retry note (model) and the rule in the system prompt
+    thinking, truncation_pressure = validated_llm_switches(cfg.llm)
+    from .scenarios.sheep.agents.persona_v3.cognition import (
+        utils as sheep_cognition_utils,
+    )
+
+    sheep_cognition_utils.TRUNCATION_PRESSURE = truncation_pressure
+
     if len(cfg.mix_llm) == 0:
         model = get_model(cfg.llm.path, cfg.llm.is_api, cfg.seed, cfg.llm.backend)
         if hasattr(model, "thinking"):
-            model.thinking = cfg.llm.get("thinking", None)
+            model.thinking = thinking
+        if hasattr(model, "truncation_pressure"):
+            model.truncation_pressure = truncation_pressure
         if hasattr(model, "reasoning_log_path"):
             model.reasoning_log_path = os.path.join(
                 experiment_storage, "reasoning.jsonl"

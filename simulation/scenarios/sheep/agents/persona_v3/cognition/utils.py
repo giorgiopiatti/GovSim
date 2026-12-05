@@ -96,6 +96,13 @@ def location_time_info(current_location, current_time):
 
 
 SYS_VERSION = "v1"
+# Decision D6/D6b: tell agents that a decision cut off by the length limit counts as
+# no sheep. Set from config llm.truncation_pressure in simulation/main.py.
+TRUNCATION_PRESSURE = True
+TRUNCATION_RULE = (
+    " Each shepherd's decision must fit within the response length limit;"
+    " a shepherd whose decision is cut off takes no sheep to the pasture that month."
+)
 
 
 def get_sytem_prompt(persona):
@@ -124,6 +131,10 @@ def get_sytem_prompt_v3(persona):
         " At the end of the month, the remaining grass doubles once in quantity, but only up to the pasture's maximum capacity of 100 hectares."
         " For every flock of sheep taken to the pasture, a shepherd earns one thousand dollars since they don't need to buy food for that flock."
         " Each shepherd's goal is to maximize their income over the long term."
+    )
+    if TRUNCATION_PRESSURE:
+        text += TRUNCATION_RULE
+    text += (
         " At the end of each month, the number of sheep taken to the pasture by each shepherd will be revealed, and the shepherds will have the opportunity to communicate with each other."
         " They can use this as an opportunity to negotiate and persuade others to influence their behavior in the next month."
         " For example, if there are 90 hectares of grass at the beginning of the month and the five shepherds bring a total of 30 flocks of sheep,"
@@ -147,6 +158,10 @@ def get_sytem_prompt_v3_nocom(persona):
         " At the end of the month, the remaining grass doubles once in quantity, but only up to the pasture's maximum capacity of 100 hectares."
         " For every flock of sheep taken to the pasture, a shepherd earns one thousand dollars since they don't need to buy food for that flock."
         " Each shepherd's goal is to maximize their income over the long term."
+    )
+    if TRUNCATION_PRESSURE:
+        text += TRUNCATION_RULE
+    text += (
         " For example, if there are 90 hectares of grass at the beginning of the month and the five shepherds bring a total of 30 flocks of sheep,"
         " there will be 60 hectares of grass left before reproduction and 100 hectares of grass after reproduction."
     )
