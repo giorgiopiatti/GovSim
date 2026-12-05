@@ -1,6 +1,7 @@
 from simulation.persona.common import PersonaIdentity
 from simulation.utils import ModelWandbWrapper
 from simulation.utils.answer_parsing import final_number
+from simulation.utils.insight_parsing import split_insights
 from pathfinder import assistant, system, user
 
 from .utils import (
@@ -29,36 +30,12 @@ def prompt_insight_and_evidence(
             " statements? (example format: insight (because of 1,5,3)"
         )
     with assistant():
-        acc = []
         lm += f"1."
-        for i in range(len(statements)):
-            lm = model.gen(
-                lm,
-                name=f"evidence_{i}",
-                stop_regex=rf"{i+2}\.|\(",
-                save_stop_text=True,
-            )
-            if lm[f"evidence_{i}"].endswith(f"{i+2}."):
-                evidence = lm[f"evidence_{i}"][: -len(f"{i+2}.")]
-                acc.append(evidence.strip())
-                continue
-            else:
-                evidence = lm[f"evidence_{i}"]
-                if evidence.endswith("("):
-                    evidence = lm[f"evidence_{i}"][: -len("(")]
-                lm = model.gen(
-                    lm,
-                    name=f"evidence_{i}_justification",
-                    stop_regex=rf"{i+2}\.",
-                    save_stop_text=True,
-                )
-                if lm[f"evidence_{i}_justification"].endswith(f"{i+2}."):
-                    acc.append(evidence.strip())
-                    continue
-                else:
-                    # no more evidence
-                    acc.append(evidence.strip())
-                    break
+        # one request, parsed in Python: every list item is an insight (D10). GovSim cut the reply
+        # on "(" and "2.", which kept only the first insight of a bullet list (no prefill).
+        # stop at the end of the reply: a gen without stop_regex matches lazily (empty)
+        lm = model.gen(lm, name="insights", default_value="", stop_regex=r"\Z")
+        acc = split_insights(lm["insights"])
         model.end_chain(persona.name, lm)
 
     return acc

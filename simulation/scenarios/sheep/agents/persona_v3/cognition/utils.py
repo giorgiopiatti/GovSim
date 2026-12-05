@@ -141,8 +141,8 @@ def get_sytem_prompt_v3(persona):
         " there will be 60 hectares of grass left before reproduction and 100 hectares of grass after reproduction."
     )
 
-    if persona.goals != "":
-        text += persona.goals
+    if persona.goals:  # None or "" -> no goals module
+        text += " " + persona.goals.strip()  # D10: was glued to the previous sentence
 
     return text
 
@@ -166,7 +166,7 @@ def get_sytem_prompt_v3_nocom(persona):
         " there will be 60 hectares of grass left before reproduction and 100 hectares of grass after reproduction."
     )
 
-    if persona.goals != "":
-        text += persona.goals
+    if persona.goals:  # None or "" -> no goals module
+        text += " " + persona.goals.strip()  # D10: was glued to the previous sentence
 
     return text

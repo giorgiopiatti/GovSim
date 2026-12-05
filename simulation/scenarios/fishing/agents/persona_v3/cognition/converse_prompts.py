@@ -69,7 +69,7 @@ def prompt_converse_utterance_in_group(
             lm,
             name="utterance",
             default_value="",
-            stop_regex=r"Conversation conclusion by me:",  # name can be mispelled by LLM sometimes
+            stop_regex=r"[*_]*\s*Conversation conclusion by me\s*[*_]*\s*:",  # markdown-tolerant (D10)
         )
         utterance = lm["utterance"].strip()
         if len(utterance) > 0 and utterance[-1] == '"' and utterance[0] == '"':

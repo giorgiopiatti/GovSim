@@ -82,7 +82,7 @@ def run(
         env = FishingConcurrentEnv(cfg.env, experiment_storage, agent_id_to_name)
     else:
         raise ValueError(f"Unknown environment class: {cfg.env.class_name}")
-    agent_id, obs = env.reset()
+    agent_id, obs = env.reset(seed=cfg.get("seed"))  # run seed, copied in by main.py (D10)
 
     while True:
         agent = personas[agent_id]

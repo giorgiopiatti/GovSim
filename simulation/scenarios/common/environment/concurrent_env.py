@@ -443,7 +443,7 @@ class ConcurrentEnv:
                     // self.internal_global_state["num_agents"]
                 )
                 if self.cfg.harvesting_order == "random-sequential":
-                    agents = list(np.random.permutation(self.agents))
+                    agents = list(self.random.permutation(self.agents))
                     self._agent_selector = agent_selector(agents)
             self.agent_selection = self._agent_selector.next()
 

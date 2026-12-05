@@ -7,7 +7,7 @@ import numpy as np
 from dotenv import load_dotenv
 from hydra import compose, initialize
 from hydra.core.global_hydra import GlobalHydra
-from omegaconf import DictConfig, OmegaConf
+from omegaconf import DictConfig, OmegaConf, open_dict
 from transformers import set_seed
 
 import wandb
@@ -171,6 +171,10 @@ def main(cfg: DictConfig):
         wrapper_framework = wrapper_for(cfg.framework_model, "framework_model")
 
     embedding_model = EmbeddingModel(device="cpu")
+
+    # the scenario gets only cfg.experiment; give it the run seed for the env (D10)
+    with open_dict(cfg.experiment):
+        cfg.experiment.seed = cfg.seed
 
     if cfg.experiment.scenario == "fishing":
         run_scenario_fishing(

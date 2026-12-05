@@ -78,7 +78,7 @@ def run_conversation_chain(wrapper):
             lm,
             name="utterance",
             default_value="",
-            stop_regex=r"Conversation conclusion by me:",
+            stop_regex=r"[*_]*\s*Conversation conclusion by me\s*[*_]*\s*:",  # mirrors converse_prompts.py
         )
         lm += "Conversation conclusion by me: "
         lm = wrapper.select(
