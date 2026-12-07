@@ -29,6 +29,15 @@ def run(
             cognition_utils.SYS_VERSION = "v3_nocom"
         else:
             cognition_utils.SYS_VERSION = "v1"
+        # exploratory stage: drop the "long term" goal sentence when false
+        long_term_goal = (
+            cfg.agent["long_term_goal"] if "long_term_goal" in cfg.agent else True
+        )
+        if not isinstance(long_term_goal, bool):
+            raise ValueError(
+                f"agent.long_term_goal must be true | false, got {long_term_goal!r}"
+            )
+        cognition_utils.LONG_TERM_GOAL = long_term_goal
         if cfg.agent.cot_prompt == "think_step_by_step":
             cognition_utils.REASONING = "think_step_by_step"
         elif cfg.agent.cot_prompt == "deep_breath":
