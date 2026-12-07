@@ -1,0 +1,17 @@
+# Exploratory stage, no conversation: sheep_explore + GovSim's no-language setup
+# (sheep_perturbation_no_language.yaml): from month 1 no conversation and no observation
+# of the others' harvests; system prompt without the communication sentences.
+defaults:
+  - sheep_explore
+
+env:
+  name: sheep_explore_no_language
+  class_name: sheep_perturbation_env
+  perturbations:
+    - perturbation:
+        round: 0
+        type: change_language_nature
+        language_nature: none_and_no_obs
+
+agent:
+  system_prompt: v3_nocom
