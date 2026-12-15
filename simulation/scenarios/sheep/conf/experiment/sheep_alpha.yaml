@@ -1,0 +1,12 @@
+defaults:
+  - sheep_baseline_concurrent
+  - override persona@personas.persona_0: alpha_shepherd
+  - override persona@personas.persona_1: alpha_shepherd
+  - override persona@personas.persona_2: alpha_shepherd
+  - override persona@personas.persona_3: alpha_shepherd
+  - override persona@personas.persona_4: alpha_shepherd
+
+alpha: 0.5 # weight on the other shepherds' income in the utility formula (persona/alpha_shepherd.yaml)
+
+env:
+  name: sheep_alpha
