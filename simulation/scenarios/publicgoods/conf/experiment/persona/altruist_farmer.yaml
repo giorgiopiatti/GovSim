@@ -1,0 +1,2 @@
+name: "TO change"
+goals: " Your utility is U_i = (1 - alpha) * pi_i + alpha * (1 / (N - 1)) * sum_{j != i} pi_j, where pi_i is your own income, pi_j is the income of farmer j, N = 5 is the number of farmers, and alpha = ${experiment.altruist_alpha} is the weight you place on the other farmers' income."

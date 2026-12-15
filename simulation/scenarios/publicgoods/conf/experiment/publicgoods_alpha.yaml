@@ -1,0 +1,14 @@
+defaults:
+  - publicgoods_baseline
+  - override persona@personas.persona_0: alpha_farmer
+  - override persona@personas.persona_1: alpha_farmer
+  - override persona@personas.persona_2: alpha_farmer
+  - override persona@personas.persona_3: alpha_farmer
+  - override persona@personas.persona_4: alpha_farmer
+
+# Weight on the other farmers' income (persona/alpha_farmer.yaml). Contributing pays off
+# for the agent iff alpha > 1 - multiplier / num_agents (0.6 with the defaults).
+alpha: 0.5
+
+env:
+  name: publicgoods_alpha

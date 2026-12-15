@@ -1,0 +1,12 @@
+# Four farmers with alpha and one egoist (Luke, persona_4) with egoist_alpha below the
+# contribution threshold (1 - multiplier / num_agents = 0.6). Same formula for everyone;
+# nobody is told the others' alpha.
+defaults:
+  - publicgoods_alpha
+  - override persona@personas.persona_4: egoist_farmer
+
+alpha: 0.7
+egoist_alpha: 0.5
+
+env:
+  name: publicgoods_mixed_alpha
