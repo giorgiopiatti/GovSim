@@ -17,6 +17,7 @@ from simulation.utils import ModelWandbWrapper, WandbLogger
 from .persona import EmbeddingModel
 from .scenarios.fishing.run import run as run_scenario_fishing
 from .scenarios.pollution.run import run as run_scenario_pollution
+from .scenarios.publicgoods.run import run as run_scenario_publicgoods
 from .scenarios.sheep.run import run as run_scenario_sheep
 
 
@@ -196,6 +197,15 @@ def main(cfg: DictConfig):
         )
     elif cfg.experiment.scenario == "pollution":
         run_scenario_pollution(
+            cfg.experiment,
+            logger,
+            wrappers,
+            wrapper_framework,
+            embedding_model,
+            experiment_storage,
+        )
+    elif cfg.experiment.scenario == "publicgoods":
+        run_scenario_publicgoods(
             cfg.experiment,
             logger,
             wrappers,

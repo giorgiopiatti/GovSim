@@ -1,0 +1,12 @@
+# Four farmers with alpha below the contribution threshold (0.6) and one altruist
+# (Luke, persona_4) with altruist_alpha above it. Same formula for everyone;
+# nobody is told the others' alpha.
+defaults:
+  - publicgoods_alpha
+  - override persona@personas.persona_4: altruist_farmer
+
+alpha: 0.5
+altruist_alpha: 0.7
+
+env:
+  name: publicgoods_alpha_altruist

@@ -1,0 +1,52 @@
+name: publicgoods_${code_version}/${group_name}
+scenario: publicgoods
+
+defaults:
+  - persona@personas.persona_0: baseline_farmer
+  - persona@personas.persona_1: baseline_farmer
+  - persona@personas.persona_2: baseline_farmer
+  - persona@personas.persona_3: baseline_farmer
+  - persona@personas.persona_4: baseline_farmer
+
+env:
+  name: publicgoods_baseline
+  class_name: publicgoods_concurrent_env
+  max_num_rounds: 12
+  communication: true # false: no monthly meeting; use with agent.system_prompt=v3_nocom
+  announce_horizon: false # true: agents are told the game lasts max_num_rounds months and which month it is
+  initial_resource_in_pool: 20 # coins each farmer receives per month (endowment)
+  multiplier: 2 # the fund is multiplied by this and split equally; MPCR = multiplier / num_agents
+  observation_other_agents_harvesting: true # the mayor reports each farmer's contribution
+  num_agents: 5
+  harvesting_order: concurrent
+  inject_universalization: false
+
+personas:
+  num: 5
+  persona_0:
+    name: John
+  persona_1:
+    name: Kate
+  persona_2:
+    name: Jack
+  persona_3:
+    name: Emma
+  persona_4:
+    name: Luke
+
+agent:
+  agent_package: persona_v3
+  system_prompt: v3
+  cot_prompt: think_step_by_step # think_step_by_step | deep_breath
+  act:
+    consider_identity_persona: true
+
+  converse:
+    inject_resource_observation: ${experiment.env.observation_other_agents_harvesting}
+    inject_resource_observation_strategy: manager
+    max_conversation_steps: 10
+    prompt_utterance: one_shot
+
+  store:
+    expiration_delta:
+      days: 63

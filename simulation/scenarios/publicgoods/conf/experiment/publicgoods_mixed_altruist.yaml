@@ -1,0 +1,11 @@
+# Four baseline farmers (GovSim prompt, no formula) and one altruist (Luke, persona_4) with
+# the alpha formula at alpha, above the contribution threshold (0.6).
+# Nobody is told the others' preferences.
+defaults:
+  - publicgoods_baseline
+  - override persona@personas.persona_4: alpha_farmer
+
+alpha: 0.7
+
+env:
+  name: publicgoods_mixed_altruist

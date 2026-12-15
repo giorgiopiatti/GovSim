@@ -8,7 +8,7 @@ llm:
   render: false
   temperature: 0.0
   top_p: 1.0
-  thinking: disabled # API reasoning models only (DeepSeek): disabled | enabled | null
+  thinking: disabled # API reasoning models only (DeepSeek, Ollama): disabled | enabled | null; Ollama also low | medium | high (gpt-oss)
   truncation_pressure: true # D6b: tell agents a decision cut off by the length limit = no sheep
 
 mix_llm: [] # disable
@@ -30,3 +30,4 @@ hydra:
     - ./simulation/scenarios/fishing/conf
     - ./simulation/scenarios/sheep/conf
     - ./simulation/scenarios/pollution/conf
+    - ./simulation/scenarios/publicgoods/conf
