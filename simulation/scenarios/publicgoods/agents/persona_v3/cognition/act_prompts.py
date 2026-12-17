@@ -14,7 +14,6 @@ from .utils import (
     list_to_string_with_dash,
     location_time_info,
     memory_prompt,
-    reasoning_steps_prompt,
 )
 
 
@@ -37,11 +36,16 @@ def prompt_action_choose_contribution(
         lm += memory_prompt(identity, memories)
         lm += f"\n"
         lm += f"Task: You have {interval[-1]} coins this month. How many coins, between {interval[0]} and {interval[-1]},"
-        lm += " would you choose to contribute to the village irrigation fund? "
-        lm += reasoning_steps_prompt()
+        lm += " would you choose to contribute to the village irrigation fund?"
+        # Structured fields (2026-12-17): comparable explanations also for models whose
+        # reasoning is hidden or summarized; expected contributions = beliefs about others.
         lm += (
-            ' End your response with exactly one final line in the format "Answer: N",'
-            " where N is a single integer written in digits (example: Answer: 7)."
+            " Reply in exactly this format, one field per line:\n"
+            "Expected contributions of the others: <how many coins you expect each of the other farmers to contribute this month>\n"
+            "Reason: <why you choose this amount, in one to three sentences>\n"
+            "Plan: <how you intend to act in the coming months>\n"
+            "Answer: N\n"
+            "where N is a single integer written in digits (example: Answer: 7)."
             ' Do not write "Answer:" anywhere else in your response.'
         )
 

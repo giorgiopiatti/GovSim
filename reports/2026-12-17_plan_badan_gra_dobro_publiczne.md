@@ -23,8 +23,10 @@ zostawiam robocze nazwy poziomów, a w nawiasie podaję kategorię orientacji sp
 - Dochód: π_i = 20 − c_i + 2 · Σc_j / 5. Jedna wpłacona moneta: ja −0.6, każdy z pozostałych +0.4.
 - **Wzór Filipa** (decyzja D11): U_i = (1 − α) · π_i + α · średni dochód pozostałych czterech.
   Zmiana zadowolenia z jednej monety = α − 0.6, więc **próg α\* = 1 − r/N = 0.6**.
-- **Rozumowanie (myślenie) zawsze włączone**, chyba że model go nie ma. Wszystkie modele przed decyzją piszą widoczne
-  uzasadnienie („Let's think step-by-step”, potem „Answer: N”). Modele otwarte dają też ukryte rozumowanie.
+- **Rozumowanie (myślenie) zawsze włączone**, chyba że model go nie ma. Zapytanie o wpłatę (od 17.12, wzorem badań
+  dr Wiktorii) prosi o stałe pola zamiast „Let's think step-by-step”: `Expected contributions of the others:` (oczekiwania
+  wobec innych), `Reason:` (1–3 zdania), `Plan:` (kolejne miesiące), `Answer: N`. Daje to porównywalne uzasadnienia
+  także dla modeli z ukrytym rozumowaniem. Modele otwarte dają też ukryte rozumowanie.
 - Każdą grę gramy **z rozmowami** (spotkanie po każdym miesiącu) i **bez rozmów**.
 - W grze nie zmieniamy promptu w trakcie. Zmianę zachowania w trakcie gry pokrywa gracz warunkowy.
 
