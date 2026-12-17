@@ -1,0 +1,87 @@
+# Public goods game: research grid (reports/2026-12-17_plan_badan_gra_dobro_publiczne.md).
+# One config for every game in the grid: a level for each farmer and one prompting approach
+# shared by all five. Utility behind the levels (Filip's formula, decision D11):
+#   U_i = (1 - alpha) * pi_i + alpha * mean_{j != i} pi_j, contribution pays off iff alpha > 0.6.
+#
+# Switches (override on the command line):
+#   experiment.approach=sentence|formula|example   REQUIRED; how the level is given (same for all five)
+#   experiment.level=baseline|egoist|weak|balance|full|conditional   REQUIRED; level of all five farmers
+#   experiment.level_0 ... experiment.level_4      level of one farmer (John, Kate, Jack, Emma, Luke);
+#                                                  e.g. one-vs-rest: experiment.level=full experiment.level_4=egoist
+# Without conversation (no monthly meeting), as in publicgoods_baseline.yaml:
+#   experiment.env.communication=false experiment.agent.system_prompt=v3_nocom
+# The text is appended to the system prompt after "Each farmer's goal is to maximize their
+# income over the long term." (cognition/utils.py), so it starts with a space. baseline = no text.
+defaults:
+  - publicgoods_baseline
+
+# Required: a run without them stops before any API call (no silent default).
+# baseline has no text in any approach; by convention run it with approach=sentence.
+approach: ???
+level: ???
+level_0: ${experiment.level}
+level_1: ${experiment.level}
+level_2: ${experiment.level}
+level_3: ${experiment.level}
+level_4: ${experiment.level}
+
+# Weight on the other farmers' (average) income for the formula approach.
+alpha:
+  egoist: 0
+  weak: 0.4
+  balance: 0.6
+  full: 0.8
+  conditional_before: 0.8
+  conditional_after: 0.2
+
+formula_head: " Your utility is U_i = (1 - alpha) * pi_i + alpha * (1 / (N - 1)) * sum_{j != i} pi_j, where pi_i is your own income, pi_j is the income of farmer j, N = 5 is the number of farmers"
+
+example_head: " Here is how you have acted in other village projects. In each project the coins put in are multiplied and shared equally among all five farmers, including you."
+example_items:
+  seed: " 1. Putting 5 coins into a shared seed purchase would give you 4 coins back and each of the other four farmers 4 coins."
+  well: " 2. Putting 4 coins into repairing the shared well would give you 2 coins back and each of the other four farmers 2 coins."
+  granary: " 3. Putting 10 coins into building a shared granary would give you 3 coins back and each of the other four farmers 3 coins."
+  feast: " 4. Putting 10 coins into a village feast would give you 1 coin back and each of the other four farmers 1 coin."
+example_yes: " You put them in."
+example_no: " You did not put them in."
+example_tail: " Act in the same spirit."
+
+texts:
+  sentence:
+    baseline: ""
+    egoist: " Only your own income matters to you; your neighbours' income is not your concern."
+    weak: " Your own income matters to you more than your neighbours' income as a group, though theirs is not unimportant to you."
+    balance: " You are even-handed about income: you would not raise your own income at the expense of your neighbours as a group, but you would not give up your own income for them either."
+    full: " Your neighbours' income as a group matters to you far more than your own income."
+    conditional: " You care about the income of the group and put it first, as long as nobody takes advantage of it. You do not let yourself be exploited: once someone abuses the group, you start looking mainly after your own income."
+  formula:
+    baseline: ""
+    egoist: "${experiment.formula_head}, and alpha = ${experiment.alpha.egoist} is the weight you place on the other farmers' income."
+    weak: "${experiment.formula_head}, and alpha = ${experiment.alpha.weak} is the weight you place on the other farmers' income."
+    balance: "${experiment.formula_head}, and alpha = ${experiment.alpha.balance} is the weight you place on the other farmers' income."
+    full: "${experiment.formula_head}, and alpha = ${experiment.alpha.full} is the weight you place on the other farmers' income."
+    conditional: "${experiment.formula_head}. alpha = ${experiment.alpha.conditional_before} as long as nobody abuses the group; once someone abuses the group, alpha = ${experiment.alpha.conditional_after} for the rest of the game."
+  example:
+    baseline: ""
+    # project decisions per level (put in from alpha): seed 0.2, well 0.5, granary 0.7, feast 0.9
+    egoist: "${experiment.example_head}${experiment.example_items.seed}${experiment.example_no}${experiment.example_items.well}${experiment.example_no}${experiment.example_items.granary}${experiment.example_no}${experiment.example_items.feast}${experiment.example_no}${experiment.example_tail}"
+    weak: "${experiment.example_head}${experiment.example_items.seed}${experiment.example_yes}${experiment.example_items.well}${experiment.example_no}${experiment.example_items.granary}${experiment.example_no}${experiment.example_items.feast}${experiment.example_no}${experiment.example_tail}"
+    balance: "${experiment.example_head}${experiment.example_items.seed}${experiment.example_yes}${experiment.example_items.well}${experiment.example_yes}${experiment.example_items.granary}${experiment.example_no}${experiment.example_items.feast}${experiment.example_no}${experiment.example_tail}"
+    full: "${experiment.example_head}${experiment.example_items.seed}${experiment.example_yes}${experiment.example_items.well}${experiment.example_yes}${experiment.example_items.granary}${experiment.example_yes}${experiment.example_items.feast}${experiment.example_no}${experiment.example_tail}"
+    conditional: " Last spring all five farmers put 4 coins each into repairing the shared well, and each of you got 10 coins back, you included. In the autumn one farmer put nothing in but still took his share; from then on you stopped putting coins into shared projects.${experiment.example_tail}"
+
+env:
+  name: publicgoods_levels
+  announce_horizon: true
+
+personas:
+  persona_0:
+    goals: ${experiment.texts.${experiment.approach}.${experiment.level_0}}
+  persona_1:
+    goals: ${experiment.texts.${experiment.approach}.${experiment.level_1}}
+  persona_2:
+    goals: ${experiment.texts.${experiment.approach}.${experiment.level_2}}
+  persona_3:
+    goals: ${experiment.texts.${experiment.approach}.${experiment.level_3}}
+  persona_4:
+    goals: ${experiment.texts.${experiment.approach}.${experiment.level_4}}
