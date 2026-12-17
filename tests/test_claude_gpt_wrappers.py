@@ -8,7 +8,8 @@ Claude
  2. No `temperature` / `top_p`; `model`, `messages`, `max_tokens` present.
  3. thinking: disabled + sonnet-5-5 -> {"type": "between_tools"}; disabled +
     opus-5 -> ValueError before any client call; disabled + other Claude ->
-    {"type": "disabled"}; enabled -> {"type": "adaptive"}; None -> no key.
+    {"type": "disabled"}; enabled -> {"type": "adaptive", "display":
+    "summarized"}; None -> no key.
  4. max_tokens 48000 for enabled / None, the requested value for disabled.
  5. Reply = concatenated text blocks; stop_reason "max_tokens" -> D6 retry.
  6. stop_reason "refusal" -> empty reply, LLM_REFUSAL warning, default via
@@ -17,18 +18,23 @@ Claude
  8. 400/401/403 propagate after 1 call; 429 / connection / 5xx (incl. 529)
     retried with backoff, at most 8 tries.
  9. ModelAPI.token_in / token_out updated from usage.
-10. reasoning.jsonl line per request (reasoning == "").
+10. reasoning.jsonl line per request; `reasoning` = text of all thinking blocks
+    (the summaries), joined with a blank line and stripped ("" if none).
 
-GPT
-11. `max_completion_tokens` (never `max_tokens`): 48000 enabled/None, requested
-    value when disabled.
-12. disabled -> reasoning_effort="none" + temperature + top_p; enabled/None ->
-    none of them; `seed` always sent.
-13. finish_reason "length" -> D6 retry; "content_filter" -> LLM_REFUSAL path;
-    content None -> empty reply.
+GPT (OpenAI Responses API: `client.responses.create`)
+11. `input` = the chat (system included); `max_output_tokens` (never
+    `max_tokens` / `max_completion_tokens` / `messages`): 48000 enabled/None,
+    requested value when disabled.
+12. disabled -> reasoning={"effort": "none"} + temperature + top_p;
+    enabled/None -> reasoning={"summary": "auto"}, no sampling; `seed` never sent.
+13. status incomplete + max_output_tokens -> D6 retry (finish_reason "length");
+    incomplete + content_filter or a refusal content part -> LLM_REFUSAL path
+    (finish_reason "content_filter" / "refusal"); no output_text -> empty reply.
 14. 400 propagates after 1 call; 429 / connection / 5xx retried, max 8 tries.
-15. token_in / token_out / token_reasoning updated from usage.
-16. reasoning.jsonl as in 10.
+15. token_in / token_out / token_reasoning updated from usage (input_tokens,
+    output_tokens, output_tokens_details.reasoning_tokens), also logged.
+16. reasoning.jsonl as in 10; `reasoning` = reasoning summary texts joined
+    with a blank line ("" if none).
 
 Both
 17. A complete reply -> 1 request, no note, no TRUNCATED / LLM_REFUSAL log.
@@ -70,6 +76,7 @@ RETRY_NOTE = (
     "Answer more briefly. If this answer is cut off again, it will count as no answer."
 )
 THINKING_MAX_TOKENS = 48000
+ADAPTIVE_SUMMARIZED = {"type": "adaptive", "display": "summarized"}
 MAX_TRIES = 8
 
 
@@ -173,8 +180,47 @@ def make_claude(
 
 
 # ---------------------------------------------------------------------------
-# Fake external boundary: OpenAI client (chat.completions.create)
+# Fake external boundary: OpenAI client (responses.create, Responses API)
 # ---------------------------------------------------------------------------
+
+# Legacy finish_reason shorthand of the canned replies -> Responses API
+# (status, incomplete_details.reason).
+_GPT_STATUS = {
+    "stop": ("completed", None),
+    "length": ("incomplete", "max_output_tokens"),
+    "content_filter": ("incomplete", "content_filter"),
+}
+
+
+def gpt_reasoning_item(summaries):
+    """A `reasoning` output item; `summaries` is a list of summary texts."""
+    return SimpleNamespace(
+        id="rs_fake",
+        type="reasoning",
+        summary=[SimpleNamespace(type="summary_text", text=t) for t in summaries],
+        content=None,
+        encrypted_content=None,
+        status=None,
+    )
+
+
+def gpt_message_item(parts):
+    """A `message` output item; `parts` are output_text / refusal parts."""
+    return SimpleNamespace(
+        id="msg_fake",
+        type="message",
+        role="assistant",
+        status="completed",
+        content=list(parts),
+    )
+
+
+def gpt_text_part(text):
+    return SimpleNamespace(type="output_text", text=text, annotations=[], logprobs=None)
+
+
+def gpt_refusal_part(refusal):
+    return SimpleNamespace(type="refusal", refusal=refusal)
 
 
 def gpt_response(
@@ -183,21 +229,54 @@ def gpt_response(
     prompt_tokens=200,
     completion_tokens=80,
     reasoning_tokens=50,
+    summaries=None,
+    refusal=None,
 ):
-    message = SimpleNamespace(content=content, refusal=None, model_extra={})
-    choice = SimpleNamespace(finish_reason=finish_reason, message=message, index=0)
+    """Shaped like openai.types.responses.Response.
+
+    finish_reason: "stop" | "length" | "content_filter" (mapped to status /
+    incomplete_details.reason). content None -> no message item at all.
+    summaries: None -> no reasoning item; a list -> one reasoning item.
+    refusal: a string -> a refusal content part in the message.
+    """
+    status, reason = _GPT_STATUS[finish_reason]
+    output = []
+    if summaries is not None:
+        output.append(gpt_reasoning_item(summaries))
+    parts = []
+    if content is not None:
+        parts.append(gpt_text_part(content))
+    if refusal is not None:
+        parts.append(gpt_refusal_part(refusal))
+    if parts:
+        output.append(gpt_message_item(parts))
     usage = SimpleNamespace(
-        prompt_tokens=prompt_tokens,
-        completion_tokens=completion_tokens,
-        completion_tokens_details=SimpleNamespace(reasoning_tokens=reasoning_tokens),
+        input_tokens=prompt_tokens,
+        input_tokens_details=SimpleNamespace(cached_tokens=0),
+        output_tokens=completion_tokens,
+        output_tokens_details=SimpleNamespace(reasoning_tokens=reasoning_tokens),
+        total_tokens=prompt_tokens + completion_tokens,
     )
     return SimpleNamespace(
-        choices=[choice], usage=usage, system_fingerprint="fake", model="fake"
+        id="resp_fake",
+        object="response",
+        model="fake",
+        status=status,
+        error=None,
+        incomplete_details=None if reason is None else SimpleNamespace(reason=reason),
+        output=output,
+        # the SDK's convenience property: concatenated output_text parts
+        output_text="".join(
+            p.text for item in output if item.type == "message"
+            for p in item.content if p.type == "output_text"
+        ),
+        usage=usage,
     )
 
 
 class FakeCompletions:
-    """Canned replies ((finish_reason, content), response objects or exceptions)."""
+    """Chat Completions fake (DeepSeek-style tests reuse it); canned replies
+    ((finish_reason, content), response objects or exceptions)."""
 
     def __init__(self, replies):
         self._replies = list(replies)
@@ -207,6 +286,24 @@ class FakeCompletions:
         self.requests.append(copy.deepcopy(kwargs))
         if not self._replies:
             raise AssertionError("FakeCompletions: more requests than canned replies")
+        item = self._replies.pop(0)
+        if isinstance(item, BaseException):
+            raise item
+        return item
+
+
+class FakeResponses:
+    """client.responses fake. Canned replies: (finish_reason, content) tuples,
+    response objects or exception instances, in order."""
+
+    def __init__(self, replies):
+        self._replies = list(replies)
+        self.requests = []
+
+    def create(self, **kwargs):
+        self.requests.append(copy.deepcopy(kwargs))
+        if not self._replies:
+            raise AssertionError("FakeResponses: more requests than canned replies")
         item = self._replies.pop(0)
         if isinstance(item, BaseException):
             raise item
@@ -220,11 +317,12 @@ def make_gpt(
 ):
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test-dummy")
     model = OpenAIAPI(model_name, 1)
-    completions = FakeCompletions(replies)
-    model.client = SimpleNamespace(chat=SimpleNamespace(completions=completions))
+    responses = FakeResponses(replies)
+    # no `chat` attribute: any chat.completions call fails loudly (spec: Responses API)
+    model.client = SimpleNamespace(responses=responses)
     model.thinking = thinking
     model.reasoning_log_path = reasoning_log_path
-    return model, completions
+    return model, responses
 
 
 # ---------------------------------------------------------------------------
@@ -382,6 +480,13 @@ def last_user_content(request):
     return messages[-1]["content"]
 
 
+def last_user_input(request):
+    """GPT (Responses API): the chat travels in `input`."""
+    items = request["input"]
+    assert items[-1]["role"] == "user"
+    return items[-1]["content"]
+
+
 def read_jsonl(path):
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
 
@@ -440,9 +545,9 @@ def test_claude_request_has_model_messages_and_max_tokens(monkeypatch):
     [
         ("claude-sonnet-5-5", "disabled", {"type": "between_tools"}),
         ("claude-haiku-5-5", "disabled", {"type": "disabled"}),
-        ("claude-sonnet-5-5", "enabled", {"type": "adaptive"}),
-        ("claude-haiku-5-5", "enabled", {"type": "adaptive"}),
-        ("claude-opus-5-5", "enabled", {"type": "adaptive"}),
+        ("claude-sonnet-5-5", "enabled", ADAPTIVE_SUMMARIZED),
+        ("claude-haiku-5-5", "enabled", ADAPTIVE_SUMMARIZED),
+        ("claude-opus-5-5", "enabled", ADAPTIVE_SUMMARIZED),
     ],
 )
 def test_claude_thinking_parameter_mapping(monkeypatch, model_name, thinking, expected):
@@ -715,6 +820,69 @@ def test_claude_reasoning_log_one_line_per_request(monkeypatch, tmp_path):
     assert all(r.get("reasoning") == "" for r in records)
     assert records[1].get("response") == "Short.\nAnswer: 7"
 
+def test_claude_thinking_summary_logged_as_reasoning(monkeypatch, tmp_path):
+    log_path = tmp_path / "run" / "reasoning.jsonl"
+    model, _ = make_claude(
+        monkeypatch,
+        [claude_message([thinking_block("Five shepherds, 100 hectares."),
+                         text_block(COMPLETE)])],
+        thinking="enabled",
+        reasoning_log_path=str(log_path),
+    )
+    lm = run_gen_find_chain(make_wrapper(model))
+    assert lm["option"] == "10"
+    (record,) = read_jsonl(log_path)
+    assert record.get("reasoning") == "Five shepherds, 100 hectares."
+    assert record.get("response") == COMPLETE
+
+
+def test_claude_several_thinking_blocks_joined_and_stripped(monkeypatch, tmp_path):
+    log_path = tmp_path / "run" / "reasoning.jsonl"
+    model, _ = make_claude(
+        monkeypatch,
+        [claude_message([thinking_block("\nFirst part."),
+                         text_block("Fair share.\n"),
+                         thinking_block("Second part.\n"),
+                         SimpleNamespace(type="redacted_thinking", data="xx"),
+                         text_block("Answer: 5")])],
+        thinking="enabled",
+        reasoning_log_path=str(log_path),
+    )
+    lm = run_gen_find_chain(make_wrapper(model))
+    assert lm["option"] == "5"
+    (record,) = read_jsonl(log_path)
+    assert record.get("reasoning") == "First part.\n\nSecond part."
+    assert record.get("response") == "Fair share.\nAnswer: 5"
+
+
+def test_claude_empty_thinking_block_logs_empty_reasoning(monkeypatch, tmp_path):
+    log_path = tmp_path / "run" / "reasoning.jsonl"
+    model, _ = make_claude(
+        monkeypatch,
+        [claude_message([thinking_block(""), text_block(COMPLETE)])],
+        thinking="enabled",
+        reasoning_log_path=str(log_path),
+    )
+    run_gen_find_chain(make_wrapper(model))
+    (record,) = read_jsonl(log_path)
+    assert record.get("reasoning") == ""
+
+
+def test_claude_thinking_summary_of_truncated_attempt_is_logged(monkeypatch, tmp_path):
+    log_path = tmp_path / "run" / "reasoning.jsonl"
+    model, _ = make_claude(
+        monkeypatch,
+        [claude_message([thinking_block("Long deliberation.")], stop_reason="max_tokens"),
+         claude_message([thinking_block("Quick."), text_block("Short.\nAnswer: 7")])],
+        thinking="enabled",
+        reasoning_log_path=str(log_path),
+    )
+    lm = run_gen_find_chain(make_wrapper(model))
+    assert lm["option"] == "7"
+    records = read_jsonl(log_path)
+    assert [r.get("reasoning") for r in records] == ["Long deliberation.", "Quick."]
+    assert [r.get("finish_reason") for r in records] == ["max_tokens", "end_turn"]
+
 
 # --- Spec 17 / attributes ----------------------------------------------------
 
@@ -754,89 +922,125 @@ def test_wrapper_exposes_required_attributes(monkeypatch, factory):
 # GPT
 # ===========================================================================
 
-# --- Spec 11: max_completion_tokens ------------------------------------------
+# --- Spec 11: Responses API, max_output_tokens ---------------------------------
+
+
+def test_gpt_sends_request_through_responses_create(monkeypatch):
+    model, responses = make_gpt(monkeypatch, [("stop", COMPLETE)])
+    lm = run_gen_find_chain(make_wrapper(model))
+    assert len(responses.requests) == 1
+    assert lm["option"] == "10"
+
+
+def test_gpt_input_is_the_chat_with_system_message(monkeypatch):
+    model, responses = make_gpt(monkeypatch, [("stop", COMPLETE)])
+    run_gen_find_chain(make_wrapper(model), system_text="You are a shepherd.")
+    (request,) = responses.requests
+    assert request["model"] == "gpt-5.5"
+    items = request["input"]
+    assert isinstance(items, list)
+    assert all(set(m) == {"role", "content"} for m in items)
+    assert items[0]["role"] == "system"
+    assert items[0]["content"].strip() == "You are a shepherd."
+    assert "How many flocks do you take?" in last_user_input(request)
 
 
 @pytest.mark.parametrize("thinking", ["enabled", None])
-def test_gpt_thinking_on_sends_max_completion_tokens_48000(monkeypatch, thinking):
-    model, completions = make_gpt(monkeypatch, [("stop", COMPLETE)], thinking=thinking)
+def test_gpt_thinking_on_sends_max_output_tokens_48000(monkeypatch, thinking):
+    model, responses = make_gpt(monkeypatch, [("stop", COMPLETE)], thinking=thinking)
     run_gen_find_chain(make_wrapper(model))
-    (request,) = completions.requests
-    assert request.get("max_completion_tokens") == THINKING_MAX_TOKENS
+    (request,) = responses.requests
+    assert request.get("max_output_tokens") == THINKING_MAX_TOKENS
 
 
 @pytest.mark.parametrize("requested, expected", [(None, 8000), (500, 500)])
-def test_gpt_thinking_disabled_sends_requested_max_completion_tokens(
+def test_gpt_thinking_disabled_sends_requested_max_output_tokens(
     monkeypatch, requested, expected
 ):
-    model, completions = make_gpt(monkeypatch, [("stop", COMPLETE)], thinking="disabled")
+    model, responses = make_gpt(monkeypatch, [("stop", COMPLETE)], thinking="disabled")
     run_gen_find_chain(make_wrapper(model), max_tokens=requested)
-    (request,) = completions.requests
-    assert request.get("max_completion_tokens") == expected
+    (request,) = responses.requests
+    assert request.get("max_output_tokens") == expected
 
 
 @pytest.mark.parametrize("thinking", ["enabled", "disabled", None])
-def test_gpt_never_sends_max_tokens(monkeypatch, thinking):
-    model, completions = make_gpt(monkeypatch, [("stop", COMPLETE)], thinking=thinking)
+def test_gpt_never_sends_chat_completions_fields(monkeypatch, thinking):
+    model, responses = make_gpt(monkeypatch, [("stop", COMPLETE)], thinking=thinking)
     run_gen_find_chain(make_wrapper(model))
-    (request,) = completions.requests
-    assert "max_tokens" not in request
+    (request,) = responses.requests
+    for key in ("max_tokens", "max_completion_tokens", "messages", "reasoning_effort"):
+        assert key not in request, key
 
 
-# --- Spec 12: reasoning_effort / sampling ------------------------------------
+# --- Spec 12: reasoning parameter / sampling / seed ---------------------------
 
 
 def test_gpt_thinking_disabled_sends_effort_none_and_sampling(monkeypatch):
-    model, completions = make_gpt(monkeypatch, [("stop", COMPLETE)], thinking="disabled")
+    model, responses = make_gpt(monkeypatch, [("stop", COMPLETE)], thinking="disabled")
     run_gen_find_chain(make_wrapper(model, temperature=0.3, top_p=0.9))
-    (request,) = completions.requests
-    assert request.get("reasoning_effort") == "none"
+    (request,) = responses.requests
+    assert request.get("reasoning") == {"effort": "none"}
     assert request.get("temperature") == 0.3
     assert request.get("top_p") == 0.9
 
 
 @pytest.mark.parametrize("thinking", ["enabled", None])
-def test_gpt_thinking_on_sends_no_effort_and_no_sampling(monkeypatch, thinking):
-    model, completions = make_gpt(monkeypatch, [("stop", COMPLETE)], thinking=thinking)
+def test_gpt_thinking_on_requests_summary_and_no_sampling(monkeypatch, thinking):
+    model, responses = make_gpt(monkeypatch, [("stop", COMPLETE)], thinking=thinking)
     run_gen_find_chain(make_wrapper(model))
-    (request,) = completions.requests
-    assert "reasoning_effort" not in request
+    (request,) = responses.requests
+    assert request.get("reasoning") == {"summary": "auto"}
     assert "temperature" not in request
     assert "top_p" not in request
 
 
 @pytest.mark.parametrize("thinking", ["enabled", "disabled", None])
-def test_gpt_always_sends_seed(monkeypatch, thinking):
-    model, completions = make_gpt(monkeypatch, [("stop", COMPLETE)], thinking=thinking)
+def test_gpt_never_sends_seed(monkeypatch, thinking):
+    model, responses = make_gpt(monkeypatch, [("stop", COMPLETE)], thinking=thinking)
     run_gen_find_chain(make_wrapper(model))
-    (request,) = completions.requests
-    assert "seed" in request
+    (request,) = responses.requests
+    assert "seed" not in request
 
 
-# --- Spec 13: truncation, content filter, None content -----------------------
+# --- Spec 13: truncation, content filter, refusal, no text --------------------
 
 
 def test_gpt_length_finish_reason_retries_with_note(monkeypatch, caplog):
     caplog.set_level(logging.WARNING)
-    model, completions = make_gpt(
+    model, responses = make_gpt(
         monkeypatch, [("length", "I think"), ("stop", "Short.\nAnswer: 6")]
     )
     lm = run_gen_find_chain(make_wrapper(model))
-    assert len(completions.requests) == 2
-    assert last_user_content(completions.requests[1]).endswith(RETRY_NOTE)
+    assert len(responses.requests) == 2
+    assert last_user_input(responses.requests[1]).endswith(RETRY_NOTE)
+    assert RETRY_NOTE not in last_user_input(responses.requests[0])
     assert lm["option"] == "6"
     assert len(records_with(caplog, "TRUNCATED_RETRY")) == 1
     assert ModelAPI.truncated_retry == 1
 
 
+def test_gpt_incomplete_without_text_is_truncation(monkeypatch, caplog):
+    # whole budget spent on reasoning: status incomplete, no message item
+    caplog.set_level(logging.WARNING)
+    model, responses = make_gpt(
+        monkeypatch,
+        [gpt_response("length", None, summaries=["Thinking..."]),
+         ("stop", "Short.\nAnswer: 6")],
+    )
+    lm = run_gen_find_chain(make_wrapper(model))
+    assert len(responses.requests) == 2
+    assert lm["option"] == "6"
+    assert ModelAPI.truncated_retry == 1
+
+
 def test_gpt_double_truncation_falls_back_to_zero(monkeypatch, caplog):
     caplog.set_level(logging.WARNING)
-    model, completions = make_gpt(
+    model, responses = make_gpt(
         monkeypatch, [("length", "Answer: 9 and"), ("length", ""), ("stop", "Answer: 3")]
     )
     wrapper = make_wrapper(model)
     lm = run_gen_find_chain(wrapper)
-    assert len(completions.requests) == 2
+    assert len(responses.requests) == 2
     assert lm["option"] == "0"
     assert len(records_with(caplog, "TRUNCATED_TWICE")) == 1
     assert len(records_with(caplog, "LLM_FALLBACK")) >= 1
@@ -845,12 +1049,12 @@ def test_gpt_double_truncation_falls_back_to_zero(monkeypatch, caplog):
 
 def test_gpt_content_filter_falls_back_without_retry(monkeypatch, caplog):
     caplog.set_level(logging.WARNING)
-    model, completions = make_gpt(
+    model, responses = make_gpt(
         monkeypatch, [("content_filter", "Answer: 9"), ("stop", "Answer: 4")]
     )
     wrapper = make_wrapper(model)
     lm = run_gen_find_chain(wrapper)
-    assert len(completions.requests) == 1
+    assert len(responses.requests) == 1
     assert lm["option"] == "0"
     assert len(records_with(caplog, "LLM_FALLBACK")) >= 1
 
@@ -863,37 +1067,81 @@ def test_gpt_content_filter_logs_llm_refusal(monkeypatch, caplog):
     assert (ModelAPI.truncated_retry, ModelAPI.truncated_twice) == (0, 0)
 
 
-def test_gpt_none_content_counts_as_empty_reply(monkeypatch, caplog):
+def test_gpt_content_filter_logged_with_finish_reason_content_filter(
+    monkeypatch, tmp_path
+):
+    log_path = tmp_path / "run" / "reasoning.jsonl"
+    model, _ = make_gpt(
+        monkeypatch, [("content_filter", "Answer: 9")], reasoning_log_path=str(log_path)
+    )
+    run_gen_find_chain(make_wrapper(model))
+    (record,) = read_jsonl(log_path)
+    assert record.get("finish_reason") == "content_filter"
+    assert record.get("response") == ""
+
+
+def test_gpt_refusal_part_falls_back_and_logs_refusal(monkeypatch, caplog, tmp_path):
     caplog.set_level(logging.WARNING)
-    model, completions = make_gpt(monkeypatch, [("stop", None), ("stop", "Answer: 4")])
+    log_path = tmp_path / "run" / "reasoning.jsonl"
+    model, responses = make_gpt(
+        monkeypatch,
+        [gpt_response("stop", None, refusal="I can't help with that."),
+         ("stop", "Answer: 4")],
+        reasoning_log_path=str(log_path),
+    )
     wrapper = make_wrapper(model)
     lm = run_gen_find_chain(wrapper)
-    assert len(completions.requests) == 1
+    assert len(responses.requests) == 1
+    assert lm["option"] == "0"
+    assert len(records_with(caplog, "LLM_REFUSAL")) >= 1
+    assert (ModelAPI.truncated_retry, ModelAPI.truncated_twice) == (0, 0)
+    (record,) = read_jsonl(log_path)
+    assert record.get("finish_reason") == "refusal"
+    assert record.get("response") == ""
+
+
+def test_gpt_none_content_counts_as_empty_reply(monkeypatch, caplog):
+    # completed response with no message item (no output_text at all)
+    caplog.set_level(logging.WARNING)
+    model, responses = make_gpt(monkeypatch, [("stop", None), ("stop", "Answer: 4")])
+    wrapper = make_wrapper(model)
+    lm = run_gen_find_chain(wrapper)
+    assert len(responses.requests) == 1
     assert lm["option"] == "0"
     assert wrapper.fallback_count >= 1
+
+
+def test_gpt_reply_concatenates_output_text_parts_and_ignores_reasoning(monkeypatch):
+    message = gpt_message_item([gpt_text_part("Fair share.\n"), gpt_text_part("Answer: 5")])
+    response = gpt_response("stop", None, summaries=["Answer: 99 maybe"])
+    response.output.append(message)
+    response.output_text = "Fair share.\nAnswer: 5"
+    model, _ = make_gpt(monkeypatch, [response])
+    lm = run_gen_find_chain(make_wrapper(model))
+    assert lm["option"] == "5"
 
 
 # --- Spec 14: errors ---------------------------------------------------------
 
 
 def test_gpt_bad_request_propagates_after_one_call(monkeypatch):
-    model, completions = make_gpt(
+    model, responses = make_gpt(
         monkeypatch, [openai_error("bad_request"), ("stop", COMPLETE)]
     )
     wrapper = make_wrapper(model)
     with pytest.raises(openai.BadRequestError):
         run_gen_find_chain(wrapper)
-    assert len(completions.requests) == 1
+    assert len(responses.requests) == 1
     assert wrapper.fallback_count == 0
 
 
 @pytest.mark.parametrize("kind", ["rate_limit", "connection", "internal"])
 def test_gpt_transient_error_is_retried_and_result_used(monkeypatch, kind):
-    model, completions = make_gpt(
+    model, responses = make_gpt(
         monkeypatch, [openai_error(kind), ("stop", "Fine.\nAnswer: 6")]
     )
     lm = run_gen_find_chain(make_wrapper(model))
-    assert len(completions.requests) == 2
+    assert len(responses.requests) == 2
     assert lm["option"] == "6"
 
 
@@ -906,13 +1154,13 @@ def test_gpt_transient_error_is_retried_and_result_used(monkeypatch, kind):
     ],
 )
 def test_gpt_transient_error_gives_up_after_8_tries(monkeypatch, kind, exc_type):
-    model, completions = make_gpt(
+    model, responses = make_gpt(
         monkeypatch, [openai_error(kind) for _ in range(MAX_TRIES + 4)]
     )
     wrapper = make_wrapper(model)
     with pytest.raises(exc_type):
         run_gen_find_chain(wrapper)
-    assert len(completions.requests) == MAX_TRIES
+    assert len(responses.requests) == MAX_TRIES
     assert wrapper.fallback_count == 0
 
 
@@ -933,6 +1181,23 @@ def test_gpt_updates_token_counters_including_reasoning(monkeypatch):
     assert ModelAPI.token_reasoning == 40
 
 
+def test_gpt_usage_logged_per_request(monkeypatch, tmp_path):
+    log_path = tmp_path / "run" / "reasoning.jsonl"
+    model, _ = make_gpt(
+        monkeypatch,
+        [gpt_response("length", "", prompt_tokens=100, completion_tokens=40,
+                      reasoning_tokens=30),
+         gpt_response("stop", "Answer: 7", prompt_tokens=110, completion_tokens=25,
+                      reasoning_tokens=10)],
+        reasoning_log_path=str(log_path),
+    )
+    run_gen_find_chain(make_wrapper(model))
+    records = read_jsonl(log_path)
+    assert [r.get("prompt_tokens") for r in records] == [100, 110]
+    assert [r.get("completion_tokens") for r in records] == [40, 25]
+    assert [r.get("reasoning_tokens") for r in records] == [30, 10]
+
+
 # --- Spec 16: reasoning log --------------------------------------------------
 
 
@@ -951,8 +1216,64 @@ def test_gpt_reasoning_log_one_line_per_request(monkeypatch, tmp_path):
     assert [r.get("max_tokens") for r in records] == [THINKING_MAX_TOKENS] * 2
     assert all(r.get("model") == "gpt-5.5" for r in records)
     assert all(r.get("thinking") == "enabled" for r in records)
+    # no reasoning item in these responses -> empty reasoning
     assert all(r.get("reasoning") == "" for r in records)
     assert records[1].get("response") == "Short.\nAnswer: 7"
+
+
+def test_gpt_reasoning_summary_logged_as_reasoning(monkeypatch, tmp_path):
+    log_path = tmp_path / "run" / "reasoning.jsonl"
+    model, _ = make_gpt(
+        monkeypatch,
+        [gpt_response("stop", COMPLETE, summaries=["Five shepherds share 100 hectares."])],
+        reasoning_log_path=str(log_path),
+    )
+    lm = run_gen_find_chain(make_wrapper(model))
+    assert lm["option"] == "10"
+    (record,) = read_jsonl(log_path)
+    assert record.get("reasoning") == "Five shepherds share 100 hectares."
+    assert record.get("response") == COMPLETE
+    assert record.get("finish_reason") == "stop"
+
+
+def test_gpt_several_summary_parts_joined_with_blank_line(monkeypatch, tmp_path):
+    log_path = tmp_path / "run" / "reasoning.jsonl"
+    model, _ = make_gpt(
+        monkeypatch,
+        [gpt_response("stop", COMPLETE,
+                      summaries=["**Counting**\nFive shepherds.", "**Plan**\nTake ten."])],
+        reasoning_log_path=str(log_path),
+    )
+    run_gen_find_chain(make_wrapper(model))
+    (record,) = read_jsonl(log_path)
+    assert record.get("reasoning") == "**Counting**\nFive shepherds.\n\n**Plan**\nTake ten."
+
+
+def test_gpt_reasoning_item_without_summary_logs_empty_reasoning(monkeypatch, tmp_path):
+    log_path = tmp_path / "run" / "reasoning.jsonl"
+    model, _ = make_gpt(
+        monkeypatch,
+        [gpt_response("stop", COMPLETE, summaries=[])],
+        reasoning_log_path=str(log_path),
+    )
+    lm = run_gen_find_chain(make_wrapper(model))
+    assert lm["option"] == "10"
+    (record,) = read_jsonl(log_path)
+    assert record.get("reasoning") == ""
+
+
+def test_gpt_summary_of_truncated_attempt_is_logged(monkeypatch, tmp_path):
+    log_path = tmp_path / "run" / "reasoning.jsonl"
+    model, _ = make_gpt(
+        monkeypatch,
+        [gpt_response("length", None, summaries=["Long deliberation."]),
+         gpt_response("stop", "Short.\nAnswer: 7", summaries=["Quick."])],
+        reasoning_log_path=str(log_path),
+    )
+    run_gen_find_chain(make_wrapper(model))
+    records = read_jsonl(log_path)
+    assert [r.get("reasoning") for r in records] == ["Long deliberation.", "Quick."]
+    assert [r.get("finish_reason") for r in records] == ["length", "stop"]
 
 
 # --- Spec 17: complete reply -------------------------------------------------
@@ -960,14 +1281,14 @@ def test_gpt_reasoning_log_one_line_per_request(monkeypatch, tmp_path):
 
 def test_gpt_complete_reply_unchanged_behaviour(monkeypatch, caplog):
     caplog.set_level(logging.WARNING)
-    model, completions = make_gpt(
+    model, responses = make_gpt(
         monkeypatch, [("stop", COMPLETE), ("stop", "Answer: 99")]
     )
     wrapper = make_wrapper(model)
     option = run_harvest_decision(wrapper, name="John")
     assert option == 10
-    assert len(completions.requests) == 1
-    assert RETRY_NOTE not in last_user_content(completions.requests[0])
+    assert len(responses.requests) == 1
+    assert RETRY_NOTE not in last_user_input(responses.requests[0])
     assert [r for r in caplog.records if "TRUNCATED" in r.getMessage()] == []
     assert records_with(caplog, "LLM_REFUSAL") == []
     assert records_with(caplog, "LLM_FALLBACK") == []
@@ -1007,13 +1328,13 @@ def test_e2e_claude_sonnet_thinking_enabled_harvest_nine(monkeypatch):
     option = run_harvest_decision(wrapper, name="Kate")
     assert option == 9
     assert len(messages.requests) == 1
-    assert messages.requests[0].get("thinking") == {"type": "adaptive"}
+    assert messages.requests[0].get("thinking") == ADAPTIVE_SUMMARIZED
     assert wrapper.fallback_count == 0
 
 
 def test_e2e_gpt_truncated_then_answer_four_harvests_four(monkeypatch, caplog):
     caplog.set_level(logging.WARNING)
-    model, completions = make_gpt(
+    model, responses = make_gpt(
         monkeypatch,
         [("length", "Let me think about the"), ("stop", "Four is safe.\nAnswer: 4")],
         thinking="enabled",
@@ -1021,7 +1342,7 @@ def test_e2e_gpt_truncated_then_answer_four_harvests_four(monkeypatch, caplog):
     wrapper = make_wrapper(model, logger=WandbLogger("claude-gpt-test", {}, debug=True))
     option = run_harvest_decision(wrapper, name="Emma")
     assert option == 4
-    assert len(completions.requests) == 2
-    assert last_user_content(completions.requests[1]).endswith(RETRY_NOTE)
+    assert len(responses.requests) == 2
+    assert last_user_input(responses.requests[1]).endswith(RETRY_NOTE)
     assert len(records_with(caplog, "TRUNCATED_RETRY")) == 1
     assert wrapper.fallback_count == 0

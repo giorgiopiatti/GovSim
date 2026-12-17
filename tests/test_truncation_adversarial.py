@@ -71,6 +71,48 @@ class FakeCompletions:
         return _response(finish_reason, content)
 
 
+class FakeResponses:
+    """client.responses fake (OpenAI Responses API, used by OpenAIAPI).
+
+    Canned (finish_reason, content) pairs: "stop" -> status completed,
+    "length" -> status incomplete / max_output_tokens.
+    """
+
+    def __init__(self, replies):
+        self._replies = list(replies)
+        self.requests = []
+
+    def create(self, **kwargs):
+        self.requests.append(copy.deepcopy(kwargs))
+        if not self._replies:
+            raise AssertionError("FakeResponses: more requests than canned replies")
+        finish_reason, content = self._replies.pop(0)
+        truncated = finish_reason == "length"
+        message = SimpleNamespace(
+            id="msg_fake",
+            type="message",
+            role="assistant",
+            status="incomplete" if truncated else "completed",
+            content=[SimpleNamespace(type="output_text", text=content, annotations=[])],
+        )
+        return SimpleNamespace(
+            id="resp_fake",
+            model="fake",
+            status="incomplete" if truncated else "completed",
+            error=None,
+            incomplete_details=(
+                SimpleNamespace(reason="max_output_tokens") if truncated else None
+            ),
+            output=[message],
+            output_text=content,
+            usage=SimpleNamespace(
+                input_tokens=10,
+                output_tokens=5,
+                output_tokens_details=SimpleNamespace(reasoning_tokens=0),
+            ),
+        )
+
+
 def _install(model, replies):
     completions = FakeCompletions(replies)
     model.client = SimpleNamespace(chat=SimpleNamespace(completions=completions))
@@ -204,7 +246,7 @@ def test_api_error_on_retry_propagates_and_next_call_logs_attempt_1(
 
 
 # ---------------------------------------------------------------------------
-# 3. OpenAI (GPT) backend ignores finish_reason="length"
+# 3. OpenAI (GPT) backend ignores a truncated (max_output_tokens) reply
 # ---------------------------------------------------------------------------
 
 
@@ -215,10 +257,11 @@ def test_openai_gpt_backend_retries_truncated_reply(monkeypatch):
     # the D6 protocol differs between providers within one experiment.
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test-dummy")
     model = OpenAIAPI("gpt-4o", 0)
-    completions = _install(model, [("length", "I think"), ("stop", "Answer: 6")])
+    responses = FakeResponses([("length", "I think"), ("stop", "Answer: 6")])
+    model.client = SimpleNamespace(responses=responses)
     wrapper = make_wrapper(model)
     lm = run_gen_find_chain(wrapper)
-    assert len(completions.requests) == 2, "truncated GPT reply was not retried"
+    assert len(responses.requests) == 2, "truncated GPT reply was not retried"
     assert ModelAPI.truncated_retry == 1
     assert lm["option"] == "6"
 

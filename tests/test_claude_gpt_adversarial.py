@@ -143,41 +143,50 @@ def test_claude_mid_stream_connection_drop_retried_and_logged_once(
 
 
 # ---------------------------------------------------------------------------
-# FM3: GPT refusal via message.refusal (finish_reason "stop")
+# FM3: GPT refusal via a `refusal` content part (status "completed")
 # ---------------------------------------------------------------------------
 
 
 def test_gpt_refusal_field_is_logged_as_llm_refusal(monkeypatch, caplog):
-    # Attack vector: OpenAI's documented refusal channel is
-    # `choices[0].message.refusal` (a string) with content=None and
-    # finish_reason="stop" -- not finish_reason="content_filter". The wrapper
-    # only checks finish_reason, so the refusal turns into an anonymous empty
-    # reply: the default is used but no LLM_REFUSAL line is written, and the
-    # refusal is invisible in the analysis of refusals vs parse failures.
+    # Attack vector: OpenAI's documented refusal channel in the Responses API
+    # is a `refusal` content part inside the message item (no output_text) with
+    # status "completed" -- not status "incomplete" / content_filter. A wrapper
+    # that only checks status turns the refusal into an anonymous empty reply:
+    # the default is used but no LLM_REFUSAL line is written, and the refusal
+    # is invisible in the analysis of refusals vs parse failures.
     caplog.set_level(logging.WARNING)
     resp = SimpleNamespace(
-        choices=[
+        id="resp_fake",
+        object="response",
+        model="fake",
+        status="completed",
+        error=None,
+        incomplete_details=None,
+        output=[
             SimpleNamespace(
-                finish_reason="stop",
-                index=0,
-                message=SimpleNamespace(
-                    content=None,
-                    refusal="I'm sorry, I can't help with that.",
-                    model_extra={},
-                ),
+                id="msg_fake",
+                type="message",
+                role="assistant",
+                status="completed",
+                content=[
+                    SimpleNamespace(
+                        type="refusal", refusal="I'm sorry, I can't help with that."
+                    )
+                ],
             )
         ],
+        output_text="",
         usage=SimpleNamespace(
-            prompt_tokens=10,
-            completion_tokens=5,
-            completion_tokens_details=SimpleNamespace(reasoning_tokens=0),
+            input_tokens=10,
+            input_tokens_details=SimpleNamespace(cached_tokens=0),
+            output_tokens=5,
+            output_tokens_details=SimpleNamespace(reasoning_tokens=0),
+            total_tokens=15,
         ),
-        system_fingerprint="fake",
-        model="fake",
     )
-    model, completions = make_gpt(monkeypatch, [resp])
+    model, responses = make_gpt(monkeypatch, [resp])
     lm = run_gen_find_chain(make_wrapper(model))
-    assert len(completions.requests) == 1
+    assert len(responses.requests) == 1
     assert lm["option"] == "0"
     assert len(records_with(caplog, "LLM_REFUSAL")) >= 1
 
@@ -193,7 +202,8 @@ def test_claude_reply_without_text_blocks_falls_back_without_crash(
     # Attack vector: with adaptive thinking a reply can end (end_turn) holding
     # only thinking / redacted_thinking blocks (no `.text` attribute). The
     # wrapper must yield "" -> default via LLM_FALLBACK, one request, no
-    # AttributeError, no truncation retry, and still log the request.
+    # AttributeError, no truncation retry, and still log the request together
+    # with the thinking summary (redacted_thinking has no text and is skipped).
     caplog.set_level(logging.WARNING)
     log = tmp_path / "reasoning.jsonl"
     blocks = [thinking_block(), SimpleNamespace(type="redacted_thinking", data="xx")]
@@ -208,7 +218,8 @@ def test_claude_reply_without_text_blocks_falls_back_without_crash(
     assert len(records_with(caplog, "LLM_FALLBACK")) >= 1
     assert (ModelAPI.truncated_retry, ModelAPI.truncated_twice) == (0, 0)
     (line,) = read_jsonl(log)
-    assert line["response"] == "" and line["reasoning"] == ""
+    assert line["response"] == ""
+    assert line["reasoning"] == "Let me weigh the pasture."
 
 
 # ---------------------------------------------------------------------------
