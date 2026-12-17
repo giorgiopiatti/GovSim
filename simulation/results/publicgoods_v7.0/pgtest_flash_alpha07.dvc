@@ -1,0 +1,6 @@
+outs:
+- md5: 972868057877147d86dd615c9be00611.dir
+  size: 1708021
+  nfiles: 16
+  hash: md5
+  path: pgtest_flash_alpha07

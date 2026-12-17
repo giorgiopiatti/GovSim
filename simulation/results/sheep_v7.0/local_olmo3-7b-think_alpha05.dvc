@@ -1,0 +1,6 @@
+outs:
+- md5: b55a7e77d876b2c9be74d97c2acf814e.dir
+  size: 12113466
+  nfiles: 12
+  hash: md5
+  path: local_olmo3-7b-think_alpha05

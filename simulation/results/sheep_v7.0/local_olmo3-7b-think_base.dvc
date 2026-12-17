@@ -1,0 +1,6 @@
+outs:
+- md5: 6a30931c22e9714361a267a124f9b954.dir
+  size: 13910221
+  nfiles: 12
+  hash: md5
+  path: local_olmo3-7b-think_base

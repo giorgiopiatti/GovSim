@@ -1,0 +1,6 @@
+outs:
+- md5: 4bc63853083d40a4e9139a818869c6cc.dir
+  size: 7968398
+  nfiles: 12
+  hash: md5
+  path: aborted_pg_flash_base

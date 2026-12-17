@@ -1,0 +1,6 @@
+outs:
+- md5: 243967c3919b04e62427a5e24acb1a64.dir
+  size: 2827748
+  nfiles: 16
+  hash: md5
+  path: localpg_nocom_ministral3-8b_base

@@ -1,0 +1,6 @@
+outs:
+- md5: 1e563f7d89c85126ce995827c3d9738c.dir
+  size: 2434639
+  nfiles: 16
+  hash: md5
+  path: localpg_nocom_olmo3-7b-instruct_alpha07

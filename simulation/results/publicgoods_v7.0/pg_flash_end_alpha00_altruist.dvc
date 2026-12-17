@@ -1,0 +1,6 @@
+outs:
+- md5: 5620ec68fa993971560cc9be622f6309.dir
+  size: 12371504
+  nfiles: 16
+  hash: md5
+  path: pg_flash_end_alpha00_altruist

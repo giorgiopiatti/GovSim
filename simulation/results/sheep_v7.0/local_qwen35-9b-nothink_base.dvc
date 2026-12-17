@@ -1,0 +1,6 @@
+outs:
+- md5: d9dc452dd6d4d6c2e4912c7a8016db8a.dir
+  size: 2549512
+  nfiles: 16
+  hash: md5
+  path: local_qwen35-9b-nothink_base

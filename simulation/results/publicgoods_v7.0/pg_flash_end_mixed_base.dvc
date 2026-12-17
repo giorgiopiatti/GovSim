@@ -1,0 +1,6 @@
+outs:
+- md5: 6a4ff2ce6cc67b4b794a9dd553336b83.dir
+  size: 11356114
+  nfiles: 16
+  hash: md5
+  path: pg_flash_end_mixed_base

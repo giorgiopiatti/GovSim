@@ -1,0 +1,6 @@
+outs:
+- md5: 46e8b12fec1e16f81a117befa7e01a25.dir
+  size: 14255399
+  nfiles: 16
+  hash: md5
+  path: localpg_talk_gptoss-20b-low_base

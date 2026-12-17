@@ -1,0 +1,6 @@
+outs:
+- md5: 240bf45a729dc381a0adcb63c5a68f74.dir
+  size: 1575194
+  nfiles: 32
+  hash: md5
+  path: localtest_qwen35-9b-nothink

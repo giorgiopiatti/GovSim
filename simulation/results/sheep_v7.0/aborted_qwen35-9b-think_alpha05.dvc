@@ -1,0 +1,6 @@
+outs:
+- md5: d4c3dcd8e233af673db45f696df9d998.dir
+  size: 3966610
+  nfiles: 12
+  hash: md5
+  path: aborted_qwen35-9b-think_alpha05

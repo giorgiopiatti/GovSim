@@ -1,0 +1,6 @@
+outs:
+- md5: 386d7f2b1262625a28999f9e223806ec.dir
+  size: 14447424
+  nfiles: 12
+  hash: md5
+  path: pg_pro_end_mixed_base

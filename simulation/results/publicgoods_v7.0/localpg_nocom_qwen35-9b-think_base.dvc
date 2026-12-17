@@ -1,0 +1,6 @@
+outs:
+- md5: 92a099058c2217337a56a480df531585.dir
+  size: 3920992
+  nfiles: 16
+  hash: md5
+  path: localpg_nocom_qwen35-9b-think_base

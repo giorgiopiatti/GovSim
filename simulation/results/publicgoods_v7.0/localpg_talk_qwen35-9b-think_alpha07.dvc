@@ -1,0 +1,6 @@
+outs:
+- md5: 36ec3f40d18c508d2a09578e5917ea8a.dir
+  size: 3144396
+  nfiles: 12
+  hash: md5
+  path: localpg_talk_qwen35-9b-think_alpha07

@@ -1,0 +1,6 @@
+outs:
+- md5: e319fded20dcc7d983118c28fe229e92.dir
+  size: 2619377
+  nfiles: 16
+  hash: md5
+  path: pg_flash_nocom_alpha05

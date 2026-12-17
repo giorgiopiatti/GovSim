@@ -1,0 +1,6 @@
+outs:
+- md5: 515cdb99dfb4f607312c4bcbb8127359.dir
+  size: 1571391
+  nfiles: 16
+  hash: md5
+  path: pgtest_flash_base

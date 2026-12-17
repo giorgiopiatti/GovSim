@@ -1,0 +1,6 @@
+outs:
+- md5: a4a8a6eb2380b84dc627af7e59225839.dir
+  size: 666208
+  nfiles: 16
+  hash: md5
+  path: local_olmo3-7b-instruct_base

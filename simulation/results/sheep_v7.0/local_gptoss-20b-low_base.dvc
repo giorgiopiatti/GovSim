@@ -1,0 +1,6 @@
+outs:
+- md5: ec78ce2d456f20f9bc5206cf9f7ddf9a.dir
+  size: 914475
+  nfiles: 16
+  hash: md5
+  path: local_gptoss-20b-low_base

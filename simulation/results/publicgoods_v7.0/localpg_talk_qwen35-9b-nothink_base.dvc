@@ -1,0 +1,6 @@
+outs:
+- md5: 35ae10d379c98fc0fcd4b310bffce677.dir
+  size: 9483542
+  nfiles: 16
+  hash: md5
+  path: localpg_talk_qwen35-9b-nothink_base

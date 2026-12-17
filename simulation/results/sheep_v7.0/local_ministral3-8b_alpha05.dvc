@@ -1,0 +1,6 @@
+outs:
+- md5: 66aa832f7803baf47e615ac45286ffd3.dir
+  size: 2730752
+  nfiles: 16
+  hash: md5
+  path: local_ministral3-8b_alpha05

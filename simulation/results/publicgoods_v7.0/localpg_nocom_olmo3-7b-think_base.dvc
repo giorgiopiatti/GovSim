@@ -1,0 +1,6 @@
+outs:
+- md5: b5c0db493794eea587d8aa7bb226077e.dir
+  size: 4759964
+  nfiles: 16
+  hash: md5
+  path: localpg_nocom_olmo3-7b-think_base

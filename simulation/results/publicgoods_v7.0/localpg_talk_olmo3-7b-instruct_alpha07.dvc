@@ -1,0 +1,6 @@
+outs:
+- md5: cdb568227789684cabe9cd1cb4112d0c.dir
+  size: 8696882
+  nfiles: 16
+  hash: md5
+  path: localpg_talk_olmo3-7b-instruct_alpha07

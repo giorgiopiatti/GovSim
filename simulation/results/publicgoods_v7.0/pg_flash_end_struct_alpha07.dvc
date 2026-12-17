@@ -1,0 +1,6 @@
+outs:
+- md5: 4298b2d1377a6f46eb6794f76e54b6b9.dir
+  size: 10461575
+  nfiles: 16
+  hash: md5
+  path: pg_flash_end_struct_alpha07

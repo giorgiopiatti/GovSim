@@ -1,0 +1,6 @@
+outs:
+- md5: 45dd7a3c3786b170ac716673f726d53e.dir
+  size: 4521381
+  nfiles: 12
+  hash: md5
+  path: aborted_qwen35-9b-think_base

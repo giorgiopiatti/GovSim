@@ -1,0 +1,6 @@
+outs:
+- md5: b6990dd9bcca84ede73735206d506ba3.dir
+  size: 967117
+  nfiles: 16
+  hash: md5
+  path: localtest_qwen35-9b-think_base

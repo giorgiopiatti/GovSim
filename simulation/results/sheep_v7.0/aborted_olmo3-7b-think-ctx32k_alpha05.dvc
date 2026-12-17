@@ -1,0 +1,6 @@
+outs:
+- md5: bd568e2714fa7abe6da020ca53cb912d.dir
+  size: 90500
+  nfiles: 5
+  hash: md5
+  path: aborted_olmo3-7b-think-ctx32k_alpha05

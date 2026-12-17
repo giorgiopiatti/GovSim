@@ -1,0 +1,6 @@
+outs:
+- md5: de6c6d0ea104f8b01fa5d2859049f9f4.dir
+  size: 2786123
+  nfiles: 16
+  hash: md5
+  path: local_ministral3-8b_base

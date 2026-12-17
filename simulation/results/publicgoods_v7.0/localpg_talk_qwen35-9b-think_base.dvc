@@ -1,0 +1,6 @@
+outs:
+- md5: 0fd7c1de370224076637665f9698d86e.dir
+  size: 3748432
+  nfiles: 12
+  hash: md5
+  path: localpg_talk_qwen35-9b-think_base

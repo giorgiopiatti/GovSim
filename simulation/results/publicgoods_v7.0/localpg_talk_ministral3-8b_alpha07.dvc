@@ -1,0 +1,6 @@
+outs:
+- md5: 83ad75918f130c4748d3c18528dbb668.dir
+  size: 21787077
+  nfiles: 16
+  hash: md5
+  path: localpg_talk_ministral3-8b_alpha07

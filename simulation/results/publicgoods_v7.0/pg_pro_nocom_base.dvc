@@ -1,0 +1,6 @@
+outs:
+- md5: 0a750e7f603114867a333545fab6cd98.dir
+  size: 2574491
+  nfiles: 16
+  hash: md5
+  path: pg_pro_nocom_base

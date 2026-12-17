@@ -1,0 +1,6 @@
+outs:
+- md5: a02f3f5476199cbc5c941158df3f4692.dir
+  size: 3222284
+  nfiles: 16
+  hash: md5
+  path: pg_pro_nocom_mixed_alpha07

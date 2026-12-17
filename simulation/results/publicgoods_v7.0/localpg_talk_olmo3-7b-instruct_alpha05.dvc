@@ -1,0 +1,6 @@
+outs:
+- md5: f173e62b0d5f9f1414dcc547aebed99d.dir
+  size: 9590721
+  nfiles: 16
+  hash: md5
+  path: localpg_talk_olmo3-7b-instruct_alpha05
