@@ -1,0 +1,6 @@
+outs:
+- md5: 669fc492ad04e1bf5b192b962d62a213.dir
+  size: 3429293
+  nfiles: 12
+  hash: md5
+  path: aborted_pilot_astra_baseline_talk

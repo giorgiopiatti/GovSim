@@ -1,0 +1,6 @@
+outs:
+- md5: 9a7a73e52c8e9a4f401c3b4fed7bd959.dir
+  size: 1092655
+  nfiles: 12
+  hash: md5
+  path: aborted_g01_baseline_talk_opus

@@ -1,0 +1,6 @@
+outs:
+- md5: 9ff889320184f5eeb8ade06c51f00ccc.dir
+  size: 1601550
+  nfiles: 12
+  hash: md5
+  path: aborted_pilot_opus_baseline_talk

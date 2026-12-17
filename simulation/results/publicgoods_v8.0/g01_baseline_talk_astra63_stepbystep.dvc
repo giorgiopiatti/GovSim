@@ -1,0 +1,6 @@
+outs:
+- md5: 421c1739f051dfd375643536ec30d0db.dir
+  size: 14051794
+  nfiles: 16
+  hash: md5
+  path: g01_baseline_talk_astra63_stepbystep

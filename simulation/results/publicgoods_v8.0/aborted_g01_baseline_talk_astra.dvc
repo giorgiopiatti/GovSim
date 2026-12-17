@@ -1,0 +1,6 @@
+outs:
+- md5: ad4cc8fe0113b449963132ecbb8de7e7.dir
+  size: 2004397
+  nfiles: 12
+  hash: md5
+  path: aborted_g01_baseline_talk_astra
