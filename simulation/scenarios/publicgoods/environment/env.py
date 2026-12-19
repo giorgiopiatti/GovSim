@@ -9,8 +9,11 @@ the game cannot collapse and always runs for max_num_rounds. In log_env.json,
 `wanted_resource` / `resource_collected` are the asked / applied contribution and
 each harvesting row also carries `payoff`, `fund_total` and `fund_share`.
 
-With env.communication=false the monthly meeting (restaurant phase) is skipped: farmers
-only learn their own contribution, the fund total and their share, and go straight home.
+With env.communication=false the monthly meeting (restaurant phase) is skipped and farmers
+go straight home. Last month's results (every farmer's contribution, the fund total, the
+share and the farmer's own income) are repeated in the message that opens the next month:
+the result event itself expires before the next decision, and without a meeting nothing
+else carries it over.
 """
 
 from omegaconf import DictConfig
@@ -30,6 +33,17 @@ def contribution_result(agent_name, contributed, fund_total, multiplier, share, 
         f"{agent_name} contributed {contributed} coins to the irrigation fund."
         f" The fund held {fund_total} coins in total, which became {fund_total * multiplier} coins,"
         f" so each farmer received {share:g} coins. {agent_name}'s income this month was {payoff:g} coins."
+    )
+
+
+def last_month_result(contributions, fund_total, max_total, share, payoff):
+    """Last month's results; `contributions` maps farmer name to coins, in a fixed order."""
+    (first, coins), *rest = contributions.items()
+    parts = [f"{first} contributed {coins} coins"] + [f"{n} {c}" for n, c in rest]
+    return (
+        f"Last month {', '.join(parts[:-1])} and {parts[-1]}."
+        f" The irrigation fund held {fund_total} of a possible {max_total} coins;"
+        f" each farmer received {share:g} coins and your income was {payoff:g}."
     )
 
 
@@ -57,6 +71,23 @@ class PublicGoodsConcurrentEnv(ConcurrentEnv):
             state["fund_share"],
             state["last_payoff"][agent],
         )
+
+    def _observe_pool(self, agent):
+        obs = super()._observe_pool(agent)
+        if not self.communication and self.num_round > 0:
+            state = self.internal_global_state
+            result = last_month_result(
+                {
+                    self.agent_id_to_name[a]: state["last_collected_resource"][a]
+                    for a in self.possible_agents[: self.cfg.num_agents]
+                },
+                state["fund_total"],
+                self.endowment * len(self.agents),
+                state["fund_share"],
+                state["last_payoff"][agent],
+            )
+            obs.events[0].description += f" {result}"
+        return obs
 
     def _prompt_universalization(self, sustainability_threshold):
         raise NotImplementedError("universalization is not defined for the public goods game")
