@@ -88,9 +88,11 @@ def _example_fixed(decisions):
 EXAMPLE = {
     "baseline": "",
     **{lvl: _example_fixed(d) for lvl, d in EXAMPLE_DECISIONS.items()},
-    "conditional": " Last spring all five farmers put 4 coins each into repairing the shared well,"
-    " and each of you got 10 coins back, you included. In the autumn one farmer put nothing in"
-    " but still took his share; from then on you stopped putting coins into shared projects."
+    "conditional": EXAMPLE_INTRO
+    + " 1. Putting 4 coins into repairing the shared well would give you 2 coins back and each of the other four farmers 2 coins. Nobody had taken advantage of this project. You put them in."
+    " 2. Later, the same repair of the shared well was due again, at the same cost and return. By then one farmer had taken his share without putting anything in. You did not put them in."
+    " 3. Putting 10 coins into building a shared granary, a new project, would give you 3 coins back and each of the other four farmers 3 coins. Nobody had taken advantage of this project. You put them in."
+    " 4. Putting 10 coins into a village feast, also a new project, would give you 1 coin back and each of the other four farmers 1 coin. Nobody had taken advantage of this project. You did not put them in."
     " Act in the same spirit.",
 }
 
