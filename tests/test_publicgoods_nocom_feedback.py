@@ -7,7 +7,14 @@ from datetime import datetime
 
 from omegaconf import OmegaConf
 
-from simulation.persona.common import PersonaAction, PersonaActionHarvesting
+from simulation.persona.common import (
+    PersonaAction,
+    PersonaActionHarvesting,
+    PersonaIdentity,
+)
+from simulation.scenarios.publicgoods.agents.persona_v3.cognition import (
+    utils as pg_utils,
+)
 from simulation.scenarios.publicgoods.environment.env import PublicGoodsConcurrentEnv
 
 NAMES = ["John", "Kate", "Jack", "Emma", "Luke"]
@@ -101,3 +108,13 @@ def test_talk_opening_message_unchanged(tmp_path):
     assert env._observe_pool("persona_0").events[0].description == (
         "At the beginning of month 2 of 3, each farmer receives 20 coins."
     )
+
+
+def test_rules_announce_that_contributions_are_revealed(monkeypatch):
+    monkeypatch.setattr(pg_utils, "HORIZON", 12)
+    revealed = " At the end of each month, the contribution of each farmer will be revealed"
+    john = PersonaIdentity("persona_0", "John", goals="")
+    nocom = pg_utils.get_sytem_prompt_v3_nocom(john)
+    assert nocom.count(revealed + ".") == 1
+    assert "communicate" not in nocom
+    assert revealed + ", and" in pg_utils.get_sytem_prompt_v3(john)

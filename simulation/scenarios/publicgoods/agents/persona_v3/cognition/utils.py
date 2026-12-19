@@ -178,7 +178,11 @@ def get_sytem_prompt_v3(persona):
 
 def get_sytem_prompt_v3_nocom(persona):
     rules, example = _game_rules(persona)
-    text = rules + example
+    text = (
+        rules
+        + " At the end of each month, the contribution of each farmer will be revealed."
+        + example
+    )
 
     if persona.goals != "":
         text += persona.goals
