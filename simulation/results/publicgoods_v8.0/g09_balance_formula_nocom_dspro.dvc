@@ -1,0 +1,6 @@
+outs:
+- md5: 610d06b6b51cd0d982573f7c5d6cc32b.dir
+  size: 5878244
+  nfiles: 16
+  hash: md5
+  path: g09_balance_formula_nocom_dspro

@@ -1,0 +1,6 @@
+outs:
+- md5: 726344b0c35333acb8d0d41f63c155f8.dir
+  size: 5411499
+  nfiles: 16
+  hash: md5
+  path: g05_weak_sentence_nocom_dspro

@@ -1,0 +1,6 @@
+outs:
+- md5: f298e716f7dc1f65a9f106bfe0abd135.dir
+  size: 3250247
+  nfiles: 16
+  hash: md5
+  path: g20_egoist-vs-conditional_sentence_nocom_dspro

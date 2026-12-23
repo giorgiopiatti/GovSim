@@ -1,0 +1,6 @@
+outs:
+- md5: 60507d056e33b9996c0b93298d2e79b2.dir
+  size: 5123390
+  nfiles: 16
+  hash: md5
+  path: g08_balance_sentence_nocom_dspro

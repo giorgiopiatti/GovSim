@@ -1,0 +1,6 @@
+outs:
+- md5: 63edaaa97b7952fb2f33d5ef103586a3.dir
+  size: 3942267
+  nfiles: 16
+  hash: md5
+  path: g12_full_formula_nocom_dspro

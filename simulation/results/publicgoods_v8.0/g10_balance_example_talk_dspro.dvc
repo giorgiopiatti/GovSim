@@ -1,0 +1,6 @@
+outs:
+- md5: 3749a90faa60277b626dd3f84fd5c3f0.dir
+  size: 21071756
+  nfiles: 16
+  hash: md5
+  path: g10_balance_example_talk_dspro

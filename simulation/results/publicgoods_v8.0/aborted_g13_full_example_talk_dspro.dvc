@@ -1,0 +1,6 @@
+outs:
+- md5: 55bc642fae704df3430a7a5c065f6a12.dir
+  size: 12069331
+  nfiles: 12
+  hash: md5
+  path: aborted_g13_full_example_talk_dspro

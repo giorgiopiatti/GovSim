@@ -1,0 +1,6 @@
+outs:
+- md5: ae8367b5c6dccb7f9a4131ef9972332c.dir
+  size: 15947224
+  nfiles: 16
+  hash: md5
+  path: g16_conditional_example_talk_dspro

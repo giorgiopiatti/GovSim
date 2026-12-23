@@ -1,0 +1,6 @@
+outs:
+- md5: e05201ad13b8e56390dacebb53c54089.dir
+  size: 3616501
+  nfiles: 16
+  hash: md5
+  path: g24_full-vs-egoist_formula_nocom_dspro

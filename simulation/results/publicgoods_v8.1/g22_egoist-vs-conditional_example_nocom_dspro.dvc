@@ -1,0 +1,6 @@
+outs:
+- md5: 73c64912117fbc44eec13a0e55df54a9.dir
+  size: 5495429
+  nfiles: 16
+  hash: md5
+  path: g22_egoist-vs-conditional_example_nocom_dspro
