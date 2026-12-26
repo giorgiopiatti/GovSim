@@ -1,0 +1,6 @@
+outs:
+- md5: 79ec4d99f824972e49137869d231417a.dir
+  size: 36210681
+  nfiles: 2
+  hash: md5
+  path: deepseek-v4-pro
