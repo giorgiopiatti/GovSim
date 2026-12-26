@@ -30,6 +30,7 @@ from .cognition import (
     PublicGoodsReflectComponent,
     PublicGoodsStoreComponent,
 )
+from .cognition.utils import month_number
 
 
 class PublicGoodsPersona(PersonaAgent):
@@ -38,6 +39,7 @@ class PublicGoodsPersona(PersonaAgent):
 
     converse: PublicGoodsConverseComponent
     act: PublicGoodsActComponent
+    last_plan: tuple | None = None  # (date, text) of the plan from the last decision
 
     def __init__(
         self,
@@ -81,6 +83,10 @@ class PublicGoodsPersona(PersonaAgent):
         if obs.current_location == "irrigation fund" and obs.phase == "irrigation fund":
             # Stage 1. Fund situation / Stage 2. Farmers' contribution decisions
             retireved_memory = self.retrieve.retrieve([obs.current_location], 10)
+            if self.act.cfg.get("remember_plan", False) and self.last_plan is not None:
+                # own plan from the previous decision, before this month's opening message
+                # (kept out of the memory store, so it does not start any reflection)
+                retireved_memory = [self.last_plan, *retireved_memory]
             if obs.current_resource_num > 0:
                 num_resource, html_interactions = (
                     self.act.choose_contribution(
@@ -93,6 +99,11 @@ class PublicGoodsPersona(PersonaAgent):
                     )
                 )
                 fallback_reason = getattr(self.act, "last_fallback_reason", None)
+                plan = getattr(self.act, "last_plan", None)
+                self.last_plan = plan and (
+                    obs.current_time,
+                    f"Your plan after the decision in month {month_number(obs.current_time)}: {plan}",
+                )
                 action = PersonaActionHarvesting(
                     self.agent_id,
                     "irrigation fund",

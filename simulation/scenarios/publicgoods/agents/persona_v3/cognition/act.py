@@ -37,4 +37,6 @@ class PublicGoodsActComponent(ActComponent):
         res = int(res)
         # read by the persona: decision_fallback / fallback_reason columns of log_env.json
         self.last_fallback_reason = fallback.get("reason")
+        # read by the persona when act.remember_plan is on
+        self.last_plan = fallback.get("plan")
         return res, [html]

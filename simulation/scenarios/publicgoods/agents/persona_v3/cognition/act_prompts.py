@@ -1,3 +1,4 @@
+import re
 from datetime import datetime
 
 from simulation.persona.common import PersonaIdentity
@@ -28,7 +29,8 @@ def prompt_action_choose_contribution(
     consider_identity_persona: bool = True,
     fallback_out: dict | None = None,
 ):
-    """fallback_out (optional dict): gets "reason" = decision_fallback_reason(...)."""
+    """fallback_out (optional dict): gets "reason" = decision_fallback_reason(...) and
+    "plan" = the Plan field of the reply (plan_from_reply)."""
     lm = model.start_chain(identity.name, "publicgoods_cognition_act", "choose_act_options")
     # v9.0: remember whether this decision fell back to the default (logged in log_env.json)
     fallbacks_before = model.fallback_count
@@ -88,7 +90,14 @@ def prompt_action_choose_contribution(
             ModelAPI.truncated_twice > truncated_twice_before,
             report.get("used_default", False),
         )
+        fallback_out["plan"] = plan_from_reply(reasoning)
     return option, lm.html()
+
+
+def plan_from_reply(reply):
+    """The Plan field of a decision reply on one line, or None when it is missing or empty."""
+    m = re.search(r"^\W*Plan\W*?:[*_ \t]*(.*?)(?=^\W*Answer\b|\Z)", reply or "", re.S | re.M)
+    return (" ".join(m.group(1).split()) or None) if m else None
 
 
 def decision_fallback_reason(fallback, truncated_twice, used_default):
