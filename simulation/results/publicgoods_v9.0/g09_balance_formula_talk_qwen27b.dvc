@@ -1,0 +1,6 @@
+outs:
+- md5: d6572096d3859c58645e115a67f360e3.dir
+  size: 19698477
+  nfiles: 17
+  hash: md5
+  path: g09_balance_formula_talk_qwen27b

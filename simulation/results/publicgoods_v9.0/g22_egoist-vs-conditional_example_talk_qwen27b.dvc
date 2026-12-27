@@ -1,0 +1,6 @@
+outs:
+- md5: d1ce419355fe7fab03b99cc4069fa94b.dir
+  size: 17676994
+  nfiles: 17
+  hash: md5
+  path: g22_egoist-vs-conditional_example_talk_qwen27b

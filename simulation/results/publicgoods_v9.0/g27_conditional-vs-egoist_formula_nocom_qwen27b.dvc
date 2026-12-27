@@ -1,0 +1,6 @@
+outs:
+- md5: 3d7327d9483dba7d588fff3e9c052470.dir
+  size: 3018965
+  nfiles: 17
+  hash: md5
+  path: g27_conditional-vs-egoist_formula_nocom_qwen27b

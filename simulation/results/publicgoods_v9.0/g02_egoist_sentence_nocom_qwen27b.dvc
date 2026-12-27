@@ -1,0 +1,6 @@
+outs:
+- md5: c3a733d5c7560f42059d7e9a1bb40943.dir
+  size: 2809076
+  nfiles: 17
+  hash: md5
+  path: g02_egoist_sentence_nocom_qwen27b

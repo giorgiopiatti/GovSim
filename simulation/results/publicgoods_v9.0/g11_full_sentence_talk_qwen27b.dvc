@@ -1,0 +1,6 @@
+outs:
+- md5: 39eb48473548f77c2dce21bf2a5d88a4.dir
+  size: 18563545
+  nfiles: 17
+  hash: md5
+  path: g11_full_sentence_talk_qwen27b

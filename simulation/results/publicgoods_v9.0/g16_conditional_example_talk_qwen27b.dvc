@@ -1,0 +1,6 @@
+outs:
+- md5: 0d752402098fdd1062a7536073eb98ea.dir
+  size: 17300148
+  nfiles: 17
+  hash: md5
+  path: g16_conditional_example_talk_qwen27b

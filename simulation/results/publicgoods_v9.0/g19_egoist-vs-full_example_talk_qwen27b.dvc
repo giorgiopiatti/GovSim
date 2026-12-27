@@ -1,0 +1,6 @@
+outs:
+- md5: 7af38218cb4d4888858e1a336751aa30.dir
+  size: 17633503
+  nfiles: 17
+  hash: md5
+  path: g19_egoist-vs-full_example_talk_qwen27b

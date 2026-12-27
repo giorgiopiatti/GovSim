@@ -1,0 +1,6 @@
+outs:
+- md5: c08e1e90501f8e8ebfd77637187b8ae8.dir
+  size: 3576019
+  nfiles: 17
+  hash: md5
+  path: g09_balance_formula_nocom_qwen27b

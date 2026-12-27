@@ -1,0 +1,6 @@
+outs:
+- md5: a981b5a35f24aa0423e4fe0d04f5ee59.dir
+  size: 3108742
+  nfiles: 17
+  hash: md5
+  path: g06_weak_formula_nocom_qwen27b
