@@ -1,0 +1,6 @@
+outs:
+- md5: 729facc116f91a20a1ed802728504aa3.dir
+  size: 2446004
+  nfiles: 17
+  hash: md5
+  path: g06_weak_formula_nocom_opus

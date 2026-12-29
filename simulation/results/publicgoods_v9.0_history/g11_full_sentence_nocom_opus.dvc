@@ -1,0 +1,6 @@
+outs:
+- md5: 89f9de80d8b5cfc6aef61d5a6ef09217.dir
+  size: 2396753
+  nfiles: 17
+  hash: md5
+  path: g11_full_sentence_nocom_opus

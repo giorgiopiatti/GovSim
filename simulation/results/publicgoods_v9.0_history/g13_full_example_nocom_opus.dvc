@@ -1,0 +1,6 @@
+outs:
+- md5: 4ae945b87931f44343c7acdd86fe1c54.dir
+  size: 2468663
+  nfiles: 17
+  hash: md5
+  path: g13_full_example_nocom_opus

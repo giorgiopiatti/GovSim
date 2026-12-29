@@ -1,0 +1,6 @@
+outs:
+- md5: f6b34df29914e0a22e69361d92caa7a1.dir
+  size: 2429292
+  nfiles: 17
+  hash: md5
+  path: g08_balance_sentence_nocom_opus

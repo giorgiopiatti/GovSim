@@ -1,0 +1,6 @@
+outs:
+- md5: 771e1f2d9d8998acf4d73de90e787cff.dir
+  size: 2473844
+  nfiles: 17
+  hash: md5
+  path: g16_conditional_example_nocom_opus

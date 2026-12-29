@@ -1,0 +1,6 @@
+outs:
+- md5: 12f7705e73281b370d019f7cf53b7dea.dir
+  size: 2414254
+  nfiles: 17
+  hash: md5
+  path: g29_oneofeach_sentence_nocom_opus
