@@ -5,6 +5,7 @@
 #
 #   PILOT=1 sbatch scripts/slurm_grid_vllm.sh     # two games of 2 months
 #   sbatch scripts/slurm_grid_vllm.sh             # whole grid; submit again to continue
+#   FULL_HISTORY=1 sbatch scripts/slurm_grid_vllm.sh   # 31 games without talk, farmers see every past month
 #
 #SBATCH --job-name=pg-qwen
 #SBATCH --gres=gpu:1
@@ -23,18 +24,35 @@ cd "$REPO" || exit 1
 MODEL="${MODEL:-Qwen/Qwen3.6-27B-FP8}"
 LABEL="${LABEL:-qwen27b}"
 GAMES="${GAMES:-all}"
-VARIANTS="${VARIANTS:-nocom,talk}"
+# 1: env.full_history=true, a separate result series (v9.0_history), games without talk only
+FULL_HISTORY="${FULL_HISTORY:-0}"
+case "$FULL_HISTORY" in
+  0) VARIANTS="${VARIANTS:-nocom,talk}" ;;
+  1) VARIANTS="${VARIANTS:-nocom}"
+     [ "$VARIANTS" = nocom ] || { echo "FULL_HISTORY=1 works only without talk: use VARIANTS=nocom, not $VARIANTS"; exit 1; } ;;
+  *) echo "FULL_HISTORY must be 0 or 1, not $FULL_HISTORY"; exit 1 ;;
+esac
 CONCURRENT="${CONCURRENT:-10}"
 GPUS="${GPUS:-1}"
 JOB="${SLURM_JOB_ID:-local}"
 export HF_HOME="${HF_HOME:-$REPO/hf_models}" HF_HUB_OFFLINE=1
 export TOKENIZERS_PARALLELISM=false OMP_NUM_THREADS="${OMP_NUM_THREADS:-2}"
 
+VERSION=v9.0
 EXTRA=()
+if [ "$FULL_HISTORY" = 1 ]; then
+  VERSION=v9.0_history
+  EXTRA+=(--extra experiment.env.full_history=true)
+fi
 if [ "${PILOT:-0}" = 1 ]; then
   GAMES=31
-  EXTRA=(--months 2 --code-version v9.0_pilot)
+  VERSION="${VERSION}_pilot"
+  EXTRA+=(--months 2)
 fi
+# the default series is left to run_grid.py
+[ "$VERSION" = v9.0 ] || EXTRA+=(--code-version "$VERSION")
+# shows at once if the cluster did not pass FULL_HISTORY to the job
+echo "result series: publicgoods_$VERSION, games: $GAMES, variants: $VARIANTS, full history: $FULL_HISTORY"
 
 mkdir -p logs/slurm
 # a free port, so two jobs on one node do not share a server

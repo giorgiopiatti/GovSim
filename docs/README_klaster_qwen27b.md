@@ -62,6 +62,24 @@ sbatch scripts/slurm_grid_vllm.sh
 - **Kilka zadań naraz** jest możliwe, jeśli nie mają wspólnych gier, np.
   `GAMES=1-15 sbatch scripts/slurm_grid_vllm.sh` i `GAMES=16-31 sbatch scripts/slurm_grid_vllm.sh`.
 
+### Powtórka gier bez rozmów z pełną historią
+
+W pierwszej serii gier bez rozmów agenci widzieli tylko wyniki ostatniego miesiąca. Z `FULL_HISTORY=1`
+widzą wyniki wszystkich poprzednich miesięcy i swój ostatni plan:
+
+```bash
+git pull && git submodule update --init
+FULL_HISTORY=1 PILOT=1 sbatch --time=04:00:00 scripts/slurm_grid_vllm.sh   # próba: jedna gra, 2 miesiące
+FULL_HISTORY=1 sbatch scripts/slurm_grid_vllm.sh                           # 31 gier
+```
+
+Wyniki trafiają do osobnego katalogu `simulation/results/publicgoods_v9.0_history` (próba:
+`publicgoods_v9.0_history_pilot`), więc gry z pierwszej serii zostają nietknięte. Sprawdź początek pliku
+`pg-qwen-<nr zadania>.out`: ma tam być `full history: 1`. Jeśli jest `0`, klaster nie przekazał zmiennej: użyj
+`sbatch --export=ALL,FULL_HISTORY=1 scripts/slurm_grid_vllm.sh`. Ta opcja działa tylko bez
+rozmów: przy `VARIANTS=talk` zadanie od razu się zatrzyma. Do odesłania: ten sam zestaw co niżej,
+ale z katalogiem `publicgoods_v9.0_history`.
+
 ## 5. Co nam odesłać
 
 ```bash
@@ -78,10 +96,10 @@ Wyślij plik dowolną drogą (link do chmury, `scp`). Jeśli nie wszystkie gry s
 | `out of memory` / `No available memory for the cache` | za mała karta: spróbuj dwóch, `GPUS=2 sbatch --gres=gpu:2 scripts/slurm_grid_vllm.sh`       |
 | błąd wersji CUDA przy starcie serwera                | usuń `.venv-vllm` i powtórz krok 1 z właściwym `TORCH_BACKEND`                              |
 | `exit=1` przy jednej grze                            | szczegóły w `logs/grid/<nr zadania>/<gra>.log`                                              |
-| `GAMES` albo `PILOT` zignorowane                     | klaster nie przekazuje zmiennych: `sbatch --export=ALL,PILOT=1 scripts/slurm_grid_vllm.sh`  |
+| `GAMES`, `PILOT` albo `FULL_HISTORY` zignorowane     | klaster nie przekazuje zmiennych: `sbatch --export=ALL,PILOT=1 scripts/slurm_grid_vllm.sh`  |
 
 Zmienne, które można podać przed `sbatch`: `GAMES` (np. `1-10` albo `3,7`), `VARIANTS` (`talk,nocom`),
-`CONCURRENT` (gry naraz, domyślnie 10), `GPUS` (domyślnie 1), `MODEL`.
+`CONCURRENT` (gry naraz, domyślnie 10), `GPUS` (domyślnie 1), `MODEL`, `FULL_HISTORY` (`1` = pełna historia, tylko bez rozmów).
 
 **Nie zmieniaj ustawień losowości modelu** (temperatura itp.): celowo używamy domyślnych od producenta.
 
