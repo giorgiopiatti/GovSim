@@ -1,0 +1,6 @@
+outs:
+- md5: 4eb6be5502327133dab84f727203a577.dir
+  size: 19059978
+  nfiles: 17
+  hash: md5
+  path: g17_egoist-vs-full_sentence_talk_qwen27b

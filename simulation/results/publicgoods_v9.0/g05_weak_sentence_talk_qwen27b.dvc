@@ -1,0 +1,6 @@
+outs:
+- md5: d60eea9be93fba5327686e46baa298f0.dir
+  size: 18376133
+  nfiles: 17
+  hash: md5
+  path: g05_weak_sentence_talk_qwen27b

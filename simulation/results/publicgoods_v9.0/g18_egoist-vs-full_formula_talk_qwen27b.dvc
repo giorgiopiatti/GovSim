@@ -1,0 +1,6 @@
+outs:
+- md5: 9e9701e806dca4e66fee6f68b20ef4b4.dir
+  size: 18604531
+  nfiles: 17
+  hash: md5
+  path: g18_egoist-vs-full_formula_talk_qwen27b

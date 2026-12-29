@@ -1,0 +1,6 @@
+outs:
+- md5: 345af4fc6f8f65651380dbf930c9b3f9.dir
+  size: 18735028
+  nfiles: 17
+  hash: md5
+  path: g26_conditional-vs-egoist_sentence_talk_qwen27b

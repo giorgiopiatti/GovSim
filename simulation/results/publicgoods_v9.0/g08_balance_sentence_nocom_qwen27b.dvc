@@ -1,0 +1,6 @@
+outs:
+- md5: 392eb7de07c5ee0cc5baf6f233a4b909.dir
+  size: 3489335
+  nfiles: 17
+  hash: md5
+  path: g08_balance_sentence_nocom_qwen27b

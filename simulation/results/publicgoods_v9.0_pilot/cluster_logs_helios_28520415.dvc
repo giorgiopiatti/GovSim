@@ -1,0 +1,6 @@
+outs:
+- md5: 8f1c1fb369670922f809c7ab9bf6392f.dir
+  size: 194165
+  nfiles: 7
+  hash: md5
+  path: cluster_logs_helios_28520415

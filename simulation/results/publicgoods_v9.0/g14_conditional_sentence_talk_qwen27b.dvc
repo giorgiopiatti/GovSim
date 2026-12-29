@@ -1,0 +1,6 @@
+outs:
+- md5: d4aa5117dfdd058a054326f7bba7ab81.dir
+  size: 16663714
+  nfiles: 17
+  hash: md5
+  path: g14_conditional_sentence_talk_qwen27b

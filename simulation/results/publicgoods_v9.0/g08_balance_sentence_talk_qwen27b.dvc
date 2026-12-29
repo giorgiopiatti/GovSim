@@ -1,0 +1,6 @@
+outs:
+- md5: 9eaa1331b0220d0375b2600086703819.dir
+  size: 18493376
+  nfiles: 17
+  hash: md5
+  path: g08_balance_sentence_talk_qwen27b

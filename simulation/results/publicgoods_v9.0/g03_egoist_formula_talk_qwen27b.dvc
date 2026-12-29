@@ -1,0 +1,6 @@
+outs:
+- md5: f5624594b55f6b9192aacc81badec352.dir
+  size: 18205776
+  nfiles: 17
+  hash: md5
+  path: g03_egoist_formula_talk_qwen27b

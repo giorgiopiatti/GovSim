@@ -1,0 +1,6 @@
+outs:
+- md5: 71ea97e956a0a6efb746651d7862f1db.dir
+  size: 18828853
+  nfiles: 17
+  hash: md5
+  path: g29_oneofeach_sentence_talk_qwen27b

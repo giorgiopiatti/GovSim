@@ -1,0 +1,6 @@
+outs:
+- md5: fb0e424ef1eeeb8f2d822f2a3d15e4d7.dir
+  size: 18375311
+  nfiles: 17
+  hash: md5
+  path: g30_oneofeach_formula_talk_qwen27b

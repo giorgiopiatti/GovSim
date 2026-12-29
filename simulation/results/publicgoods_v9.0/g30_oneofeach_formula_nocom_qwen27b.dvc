@@ -1,0 +1,6 @@
+outs:
+- md5: 771d050b884860f6b3e2aedd566f0627.dir
+  size: 3247393
+  nfiles: 17
+  hash: md5
+  path: g30_oneofeach_formula_nocom_qwen27b
