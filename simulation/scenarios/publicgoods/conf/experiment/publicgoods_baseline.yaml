@@ -13,6 +13,7 @@ env:
   class_name: publicgoods_concurrent_env
   max_num_rounds: 12
   communication: true # false: no monthly meeting; use with agent.system_prompt=v3_nocom
+  full_history: false # true (only without communication): farmers see every past month and their own last plan
   announce_horizon: false # true: agents are told the game lasts max_num_rounds months and which month it is
   initial_resource_in_pool: 20 # coins each farmer receives per month (endowment)
   multiplier: 2 # the fund is multiplied by this and split equally; MPCR = multiplier / num_agents
@@ -40,6 +41,7 @@ agent:
   cot_prompt: think_step_by_step # think_step_by_step | deep_breath
   act:
     consider_identity_persona: true
+    remember_plan: ${experiment.env.full_history}
 
   converse:
     inject_resource_observation: ${experiment.env.observation_other_agents_harvesting}

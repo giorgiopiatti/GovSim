@@ -13,7 +13,8 @@ With env.communication=false the monthly meeting (restaurant phase) is skipped a
 go straight home. Last month's results (every farmer's contribution, the fund total, the
 share and the farmer's own income) are repeated in the message that opens the next month:
 the result event itself expires before the next decision, and without a meeting nothing
-else carries it over.
+else carries it over. With env.full_history=true (only without communication) that message
+lists the results of every past month, not just the last one.
 """
 
 from omegaconf import DictConfig
@@ -36,12 +37,12 @@ def contribution_result(agent_name, contributed, fund_total, multiplier, share, 
     )
 
 
-def last_month_result(contributions, fund_total, max_total, share, payoff):
-    """Last month's results; `contributions` maps farmer name to coins, in a fixed order."""
+def last_month_result(contributions, fund_total, max_total, share, payoff, when="Last month"):
+    """One month's results; `contributions` maps farmer name to coins, in a fixed order."""
     (first, coins), *rest = contributions.items()
     parts = [f"{first} contributed {coins} coins"] + [f"{n} {c}" for n, c in rest]
     return (
-        f"Last month {', '.join(parts[:-1])} and {parts[-1]}."
+        f"{when} {', '.join(parts[:-1])} and {parts[-1]}."
         f" The irrigation fund held {fund_total} of a possible {max_total} coins;"
         f" each farmer received {share:g} coins and your income was {payoff:g}."
     )
@@ -57,6 +58,9 @@ class PublicGoodsConcurrentEnv(ConcurrentEnv):
         self.multiplier = cfg.multiplier
         self.horizon = int(cfg.max_num_rounds) if cfg.announce_horizon else None
         self.communication = cfg.get("communication", True)
+        self.full_history = cfg.get("full_history", False)
+        if self.full_history and self.communication:
+            raise ValueError("env.full_history=true needs env.communication=false")
 
     def _prompt_pool_amount_of_resource(self):
         return coins_received(self.endowment, self.num_round + 1, self.horizon)
@@ -75,24 +79,25 @@ class PublicGoodsConcurrentEnv(ConcurrentEnv):
     def _observe_pool(self, agent):
         obs = super()._observe_pool(agent)
         if not self.communication and self.num_round > 0:
-            state = self.internal_global_state
-            result = last_month_result(
-                {
-                    self.agent_id_to_name[a]: state["last_collected_resource"][a]
-                    for a in self.possible_agents[: self.cfg.num_agents]
-                },
-                state["fund_total"],
-                self.endowment * len(self.agents),
-                state["fund_share"],
-                state["last_payoff"][agent],
-            )
-            obs.events[0].description += f" {result}"
+            past = self.past_months if self.full_history else self.past_months[-1:]
+            for month in past:
+                last = month is self.past_months[-1]
+                result = last_month_result(
+                    month["contributions"],
+                    month["fund_total"],
+                    self.endowment * len(self.agents),
+                    month["fund_share"],
+                    month["payoffs"][agent],
+                    when="Last month" if last else f"Month {month['number']}:",
+                )
+                obs.events[0].description += f" {result}"
         return obs
 
     def _prompt_universalization(self, sustainability_threshold):
         raise NotImplementedError("universalization is not defined for the public goods game")
 
     def reset(self, seed=None, options=None):
+        self.past_months = []  # results of the months played so far, oldest first
         out = super().reset(seed, options)
         self.internal_global_state["fund_total"] = 0
         self.internal_global_state["fund_share"] = 0.0
@@ -145,5 +150,17 @@ class PublicGoodsConcurrentEnv(ConcurrentEnv):
             state["last_collected_resource"][agent] = c
             state["last_payoff"][agent] = payoff
             self.rewards[agent] += payoff
+        self.past_months.append(
+            {
+                "number": self.num_round + 1,
+                "contributions": {
+                    self.agent_id_to_name[a]: contribution[a]
+                    for a in self.possible_agents[: self.cfg.num_agents]
+                },
+                "fund_total": fund_total,
+                "fund_share": share,
+                "payoffs": dict(state["last_payoff"]),
+            }
+        )
         # The pool stays at the endowment: nothing is consumed, nothing regrows.
         state["resource_in_pool"] = self.endowment
