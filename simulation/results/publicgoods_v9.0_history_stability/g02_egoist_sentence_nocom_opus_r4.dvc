@@ -1,0 +1,6 @@
+outs:
+- md5: 6d6ff23a82dfe03d9477c6496f246d84.dir
+  size: 2416439
+  nfiles: 17
+  hash: md5
+  path: g02_egoist_sentence_nocom_opus_r4
