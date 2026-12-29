@@ -1,0 +1,6 @@
+outs:
+- md5: f59ee078108998433d9e2e828a18419a.dir
+  size: 3442223
+  nfiles: 17
+  hash: md5
+  path: g29_oneofeach_sentence_nocom_dspro_r1

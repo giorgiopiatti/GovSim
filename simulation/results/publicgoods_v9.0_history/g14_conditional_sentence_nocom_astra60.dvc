@@ -1,0 +1,6 @@
+outs:
+- md5: 4a56522a7a7c5145e4d41010f7320b5a.dir
+  size: 2371918
+  nfiles: 17
+  hash: md5
+  path: g14_conditional_sentence_nocom_astra60

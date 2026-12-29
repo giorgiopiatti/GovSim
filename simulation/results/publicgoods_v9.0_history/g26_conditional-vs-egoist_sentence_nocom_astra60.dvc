@@ -1,0 +1,6 @@
+outs:
+- md5: 158740478c8b6d3691e3b6cf17e1182f.dir
+  size: 2357522
+  nfiles: 17
+  hash: md5
+  path: g26_conditional-vs-egoist_sentence_nocom_astra60

@@ -1,0 +1,6 @@
+outs:
+- md5: ee4402bf757c49c24361c4b2e9c7e4ef.dir
+  size: 2366066
+  nfiles: 17
+  hash: md5
+  path: g29_oneofeach_sentence_nocom_astra60_r5

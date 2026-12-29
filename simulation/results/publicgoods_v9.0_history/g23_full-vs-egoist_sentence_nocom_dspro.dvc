@@ -1,0 +1,6 @@
+outs:
+- md5: 6682fa21c6c5b01a133bce2f94b870dc.dir
+  size: 3028233
+  nfiles: 17
+  hash: md5
+  path: g23_full-vs-egoist_sentence_nocom_dspro

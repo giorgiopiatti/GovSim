@@ -1,0 +1,6 @@
+outs:
+- md5: 5d132f39d6c206175bafae1de3dc7ab3.dir
+  size: 2939911
+  nfiles: 17
+  hash: md5
+  path: g14_conditional_sentence_nocom_dspro

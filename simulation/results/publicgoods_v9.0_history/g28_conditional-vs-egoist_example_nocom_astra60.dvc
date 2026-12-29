@@ -1,0 +1,6 @@
+outs:
+- md5: 20e1248043184096a5c191bc2ed37f7f.dir
+  size: 2390864
+  nfiles: 17
+  hash: md5
+  path: g28_conditional-vs-egoist_example_nocom_astra60

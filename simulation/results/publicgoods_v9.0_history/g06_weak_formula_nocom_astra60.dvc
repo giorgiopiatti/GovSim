@@ -1,0 +1,6 @@
+outs:
+- md5: 3e72c8b5968b5de7de818b08c90c353c.dir
+  size: 2380956
+  nfiles: 17
+  hash: md5
+  path: g06_weak_formula_nocom_astra60

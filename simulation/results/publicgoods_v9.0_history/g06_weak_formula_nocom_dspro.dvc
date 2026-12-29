@@ -1,0 +1,6 @@
+outs:
+- md5: ea274aaa4bd678a0ac78a550428832b8.dir
+  size: 2934485
+  nfiles: 17
+  hash: md5
+  path: g06_weak_formula_nocom_dspro

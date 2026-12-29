@@ -1,0 +1,6 @@
+outs:
+- md5: 5c5a03da3de2bfc5e6842e8db910e9d9.dir
+  size: 2362225
+  nfiles: 17
+  hash: md5
+  path: g11_full_sentence_nocom_astra60
