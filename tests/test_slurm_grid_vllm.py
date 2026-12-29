@@ -1,4 +1,4 @@
-"""scripts/slurm_grid_vllm.sh: the FULL_HISTORY switch (games without talk, series v9.0_history).
+"""scripts/slurm_grid_vllm.sh: FULL_HISTORY (games without talk, series v9.0_history), REPEATS and SERIES.
 
 The real script runs in a temporary stand-in for the repository. Only what lies outside it is
 replaced: the interpreter that starts the runner, the vLLM server and curl.
@@ -189,3 +189,71 @@ def test_without_full_history_the_runner_arguments_are_unchanged(
         "--model", "vllm-Qwen/Qwen3.6-27B-FP8=qwen27b", "--games", games, "--variants", variants,
         "--concurrent", concurrent, "--offline", "--log-dir", "logs/grid/42", *extra,
     ]
+
+
+# --- REPEATS and SERIES ------------------------------------------------------------------------
+
+MODEL_ID = "vllm-Qwen/Qwen3.6-27B-FP8"
+
+
+@pytest.mark.parametrize("repeats", [None, "", "1"], ids=["unset", "empty", "1"])
+def test_one_repeat_keeps_the_plain_label(submit, repeats):
+    got = runner_options(submit(REPEATS=repeats))
+    assert got["--model"] == [f"{MODEL_ID}=qwen27b"]
+
+
+def test_repeats_give_one_numbered_label_each(submit):
+    got = runner_options(submit(GAMES="29", VARIANTS="talk", REPEATS="3", LABEL="q"))
+    assert got["--model"] == [f"{MODEL_ID}=q_r1", f"{MODEL_ID}=q_r2", f"{MODEL_ID}=q_r3"]
+    assert got["--games"] == ["29"] and got["--variants"] == ["talk"]
+
+
+@pytest.mark.parametrize(
+    "settings, series",
+    [
+        ({"SERIES": "v9.0_stability"}, "v9.0_stability"),
+        ({"SERIES": "v9.0_stability", "PILOT": "1"}, "v9.0_stability_pilot"),
+        ({"SERIES": "v9.0_history_stability", "FULL_HISTORY": "1"}, "v9.0_history_stability"),
+    ],
+    ids=["series", "series-pilot", "series-full-history"],
+)
+def test_series_names_the_result_series(submit, settings, series):
+    got = runner_options(submit(**settings))
+    assert got["--code-version"] == [series]
+
+
+def test_full_history_keeps_its_switch_in_a_chosen_series(submit):
+    got = runner_options(submit(FULL_HISTORY="1", SERIES="v9.0_history_stability", REPEATS="2"))
+    assert got["--extra"] == [FULL_HISTORY]
+    assert got["--variants"] == ["nocom"]
+
+
+def test_empty_series_keeps_the_default(submit):
+    assert "--code-version" not in runner_options(submit(SERIES=""))
+
+
+BAD_REPEATS_OR_SERIES = [
+    *(pytest.param({"REPEATS": v}, id=f"repeats-{v}") for v in ("0", "-1", "2.5", "abc", "100", "01", " 3")),
+    *(pytest.param({"SERIES": v}, id=f"series-{v}") for v in ("a/b", "x y", "../up", "-v9", "publicgoods_v9.0")),
+]
+
+
+@pytest.mark.parametrize("settings", BAD_REPEATS_OR_SERIES)
+def test_bad_repeats_or_series_stop_the_job_before_the_server(submit, settings):
+    job = submit(**settings)
+    assert job.code != 0
+    assert next(iter(settings)) in job.output
+    assert (job.server_started, job.runner_args) == (False, None)
+
+
+def test_real_runner_plays_every_repeat_once_in_the_chosen_series(submit):
+    job = submit(GAMES="29", VARIANTS="talk", REPEATS="10", SERIES="v9.0_stability")
+    assert job.code == 0, job.output
+    dry_run = subprocess.run([sys.executable, str(RUNNER), *job.runner_args, "--dry-run"],
+                             env={"PATH": "/usr/bin:/bin"}, text=True, capture_output=True, timeout=30)
+    assert dry_run.returncode == 0, dry_run.stderr
+    commands = [set(c.split()) for c in dry_run.stdout.splitlines()]
+    groups = sorted(w.split("=", 1)[1] for c in commands for w in c if w.startswith("group_name="))
+    assert groups == sorted(f"g29_oneofeach_sentence_talk_qwen27b_r{i}" for i in range(1, 11))
+    assert all("code_version=v9.0_stability" in c for c in commands)
+    assert not any(FULL_HISTORY in c for c in commands)

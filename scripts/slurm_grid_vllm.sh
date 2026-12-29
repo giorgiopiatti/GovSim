@@ -6,6 +6,8 @@
 #   PILOT=1 sbatch scripts/slurm_grid_vllm.sh     # two games of 2 months
 #   sbatch scripts/slurm_grid_vllm.sh             # whole grid; submit again to continue
 #   FULL_HISTORY=1 sbatch scripts/slurm_grid_vllm.sh   # 31 games without talk, farmers see every past month
+#   GAMES=29 VARIANTS=talk REPEATS=10 SERIES=v9.0_stability sbatch scripts/slurm_grid_vllm.sh
+#                                                    # game 29 ten times, labels qwen27b_r1 ... qwen27b_r10
 #
 #SBATCH --job-name=pg-qwen
 #SBATCH --gres=gpu:1
@@ -32,6 +34,14 @@ case "$FULL_HISTORY" in
      [ "$VARIANTS" = nocom ] || { echo "FULL_HISTORY=1 works only without talk: use VARIANTS=nocom, not $VARIANTS"; exit 1; } ;;
   *) echo "FULL_HISTORY must be 0 or 1, not $FULL_HISTORY"; exit 1 ;;
 esac
+# >1: every game that many times, labels <LABEL>_r1 ... <LABEL>_rN (one server for all of them)
+REPEATS="${REPEATS:-1}"
+[[ "$REPEATS" =~ ^[1-9][0-9]?$ ]] || { echo "REPEATS must be a whole number from 1 to 99, not $REPEATS"; exit 1; }
+# result series publicgoods_<SERIES>; empty: v9.0, or v9.0_history with FULL_HISTORY=1
+SERIES="${SERIES:-}"
+[[ -z "$SERIES" || "$SERIES" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] \
+  || { echo "SERIES may hold only letters, digits, '_', '.' and '-' (e.g. v9.0_stability), not $SERIES"; exit 1; }
+[[ "$SERIES" != publicgoods_* ]] || { echo "SERIES without the publicgoods_ prefix: ${SERIES#publicgoods_}"; exit 1; }
 CONCURRENT="${CONCURRENT:-10}"
 GPUS="${GPUS:-1}"
 JOB="${SLURM_JOB_ID:-local}"
@@ -44,6 +54,7 @@ if [ "$FULL_HISTORY" = 1 ]; then
   VERSION=v9.0_history
   EXTRA+=(--extra experiment.env.full_history=true)
 fi
+[ -n "$SERIES" ] && VERSION="$SERIES"
 if [ "${PILOT:-0}" = 1 ]; then
   GAMES=31
   VERSION="${VERSION}_pilot"
@@ -52,7 +63,13 @@ fi
 # the default series is left to run_grid.py
 [ "$VERSION" = v9.0 ] || EXTRA+=(--code-version "$VERSION")
 # shows at once if the cluster did not pass FULL_HISTORY to the job
-echo "result series: publicgoods_$VERSION, games: $GAMES, variants: $VARIANTS, full history: $FULL_HISTORY"
+echo "result series: publicgoods_$VERSION, games: $GAMES, variants: $VARIANTS, full history: $FULL_HISTORY, repeats: $REPEATS"
+MODELS=()
+if [ "$REPEATS" = 1 ]; then
+  MODELS=(--model "vllm-$MODEL=$LABEL")
+else
+  for i in $(seq 1 "$REPEATS"); do MODELS+=(--model "vllm-$MODEL=${LABEL}_r$i"); done
+fi
 
 mkdir -p logs/slurm
 # a free port, so two jobs on one node do not share a server
@@ -80,7 +97,7 @@ curl -fs "$VLLM_BASE_URL/models" > /dev/null || { echo "THE MODEL SERVER DID NOT
 
 # -u: progress lines appear in the job output at once
 .venv/bin/python -u scripts/run_grid.py \
-  --model "vllm-$MODEL=$LABEL" --games "$GAMES" --variants "$VARIANTS" \
+  "${MODELS[@]}" --games "$GAMES" --variants "$VARIANTS" \
   --concurrent "$CONCURRENT" --offline --log-dir "logs/grid/$JOB" ${EXTRA[@]+"${EXTRA[@]}"} &
 GRID=$!
 wait "$GRID"; CODE=$?
