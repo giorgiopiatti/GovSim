@@ -1,0 +1,6 @@
+outs:
+- md5: 30e910d5dc453c4da050a6c7d9de2f57.dir
+  size: 17774356
+  nfiles: 17
+  hash: md5
+  path: g10_balance_example_talk_qwen27b

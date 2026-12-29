@@ -1,0 +1,6 @@
+outs:
+- md5: 803c4f845fcfb07963325b25c216a3e9.dir
+  size: 18571159
+  nfiles: 17
+  hash: md5
+  path: g15_conditional_formula_talk_qwen27b

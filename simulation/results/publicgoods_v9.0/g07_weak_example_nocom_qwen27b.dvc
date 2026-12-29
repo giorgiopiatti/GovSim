@@ -1,0 +1,6 @@
+outs:
+- md5: 94b379bb360822dba53bc35c569c2171.dir
+  size: 3068013
+  nfiles: 17
+  hash: md5
+  path: g07_weak_example_nocom_qwen27b

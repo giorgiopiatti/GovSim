@@ -1,0 +1,6 @@
+outs:
+- md5: cb0027ad765b216a18af9cec61fb0de1.dir
+  size: 15840997
+  nfiles: 17
+  hash: md5
+  path: g31_oneofeach_example_talk_qwen27b

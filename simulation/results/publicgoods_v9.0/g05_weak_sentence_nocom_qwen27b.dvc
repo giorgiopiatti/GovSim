@@ -1,0 +1,6 @@
+outs:
+- md5: 62dcd07de78506a55e113152e73d6f6b.dir
+  size: 3191440
+  nfiles: 17
+  hash: md5
+  path: g05_weak_sentence_nocom_qwen27b
