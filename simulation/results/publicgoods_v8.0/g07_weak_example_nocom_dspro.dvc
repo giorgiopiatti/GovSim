@@ -1,0 +1,6 @@
+outs:
+- md5: 3d31ad759950fa0dea9f0c99085c011a.dir
+  size: 4700077
+  nfiles: 16
+  hash: md5
+  path: g07_weak_example_nocom_dspro

@@ -1,0 +1,6 @@
+outs:
+- md5: b367ea8b7e96754a5c2d26cbab64dcd6.dir
+  size: 15361703
+  nfiles: 16
+  hash: md5
+  path: g17_egoist-vs-full_sentence_talk_dspro

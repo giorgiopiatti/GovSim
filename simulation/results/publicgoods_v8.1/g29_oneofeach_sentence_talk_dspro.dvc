@@ -1,0 +1,6 @@
+outs:
+- md5: 08cd295a6bae97a092c46f322e5870dc.dir
+  size: 15727020
+  nfiles: 16
+  hash: md5
+  path: g29_oneofeach_sentence_talk_dspro

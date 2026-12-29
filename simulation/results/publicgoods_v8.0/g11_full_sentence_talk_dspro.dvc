@@ -1,0 +1,6 @@
+outs:
+- md5: 5f9009ef6d9f2854f01c1d6ecf936521.dir
+  size: 14604382
+  nfiles: 16
+  hash: md5
+  path: g11_full_sentence_talk_dspro

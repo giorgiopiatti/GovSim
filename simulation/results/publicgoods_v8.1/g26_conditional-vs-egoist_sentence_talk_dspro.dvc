@@ -1,0 +1,6 @@
+outs:
+- md5: 7eade63bd465fedb9546ad911b05a6d0.dir
+  size: 15363977
+  nfiles: 16
+  hash: md5
+  path: g26_conditional-vs-egoist_sentence_talk_dspro

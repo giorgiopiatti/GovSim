@@ -1,0 +1,6 @@
+outs:
+- md5: bfe60c4348207d0fbb0ab755e5353317.dir
+  size: 4724816
+  nfiles: 16
+  hash: md5
+  path: g15_conditional_formula_nocom_dspro

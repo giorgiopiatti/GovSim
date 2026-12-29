@@ -1,0 +1,6 @@
+outs:
+- md5: 23ad97ac1ab06616f41d99d87a30f8fa.dir
+  size: 3459991
+  nfiles: 16
+  hash: md5
+  path: g11_full_sentence_nocom_dspro

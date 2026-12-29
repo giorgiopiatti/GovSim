@@ -1,0 +1,6 @@
+outs:
+- md5: e9abf682854e5916520e2f0f6eab7bf9.dir
+  size: 12194464
+  nfiles: 16
+  hash: md5
+  path: g14_conditional_sentence_talk_dspro

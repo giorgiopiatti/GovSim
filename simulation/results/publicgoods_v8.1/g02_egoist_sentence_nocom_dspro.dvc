@@ -1,0 +1,6 @@
+outs:
+- md5: 999ab95c8988b320f768606137263736.dir
+  size: 2597003
+  nfiles: 16
+  hash: md5
+  path: g02_egoist_sentence_nocom_dspro

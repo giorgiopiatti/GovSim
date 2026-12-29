@@ -1,0 +1,6 @@
+outs:
+- md5: b3c7bc571fbe3e6b666aa373bc4d9d1c.dir
+  size: 14720042
+  nfiles: 16
+  hash: md5
+  path: g01_baseline_talk_dspro

@@ -1,0 +1,6 @@
+outs:
+- md5: fd38eba73cf5de28d2f35d5b6db67c7a.dir
+  size: 6875577
+  nfiles: 16
+  hash: md5
+  path: g10_balance_example_nocom_dspro

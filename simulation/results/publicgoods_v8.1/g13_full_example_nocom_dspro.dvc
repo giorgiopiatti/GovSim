@@ -1,0 +1,6 @@
+outs:
+- md5: 47ad639d32f13a088b18e92bda3cf6a1.dir
+  size: 5301119
+  nfiles: 16
+  hash: md5
+  path: g13_full_example_nocom_dspro

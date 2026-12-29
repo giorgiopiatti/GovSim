@@ -1,0 +1,6 @@
+outs:
+- md5: 5015b0820d6a0deb061791d939f00206.dir
+  size: 14261959
+  nfiles: 16
+  hash: md5
+  path: g28_conditional-vs-egoist_example_talk_dspro
